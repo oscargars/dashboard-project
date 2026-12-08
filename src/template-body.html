@@ -1,0 +1,1421 @@
+</head>
+<body>
+
+<!-- Botones flotantes: Accesos Rápidos, Generador de Contraseñas, Calculadora y Temporizador -->
+<div class="floating-side-buttons">
+  <button onclick="goToShopping()" class="floating-side-btn" title="Compras">🛒</button>
+  <button onclick="goToBirthdays()" class="floating-side-btn" title="Cumpleaños">🎂</button>
+  <button onclick="goToPasswordGenerator()" class="floating-side-btn" title="Generador de Contraseñas">🔐</button>
+  <button onclick="goToCalculator()" class="floating-side-btn" title="Calculadora">🧮</button>
+  <button onclick="goToTimer()" class="floating-side-btn" title="Temporizador">⏱️</button>
+</div>
+
+<!-- Botones flotantes: PIN, Papelera, Guardar y Cargar Datos -->
+<div class="floating-side-buttons-right">
+  <button onclick="openPinConfigModal()" class="floating-side-btn" title="Configurar Seguridad PIN">🛡️</button>
+  <button onclick="openEncryptedExportModal()" class="floating-side-btn" title="Guardar Cifrado">💾</button>
+  <button onclick="document.getElementById('importFileInput').click()" class="floating-side-btn" title="Cargar Datos">📂</button>
+  <button onclick="goToTrash()" class="floating-side-btn" title="Papelera">🗑️</button>
+</div>
+
+<!-- Botones flotantes: Modo Noche y Solo Lectura -->
+<div class="floating-top-buttons-right">
+  <button onclick="toggleDarkMode()" id="darkModeBtn" class="floating-side-btn" title="Modo Noche">🌙</button>
+  <button onclick="toggleReadOnlyMode()" id="readOnlyBtn" class="floating-side-btn" title="Modo Solo Lectura">👁️</button>
+</div>
+
+<!-- Notificación Toast para Copiar Automáticamente -->
+<div class="copy-toast" id="copyToast">¡Copiado al portapapeles!</div>
+
+<div class="readonly-banner">👁️ Modo solo lectura activo — no se pueden crear, editar ni eliminar elementos</div>
+
+<!-- Pantalla de Bloqueo por PIN -->
+<div class="pin-lock-screen" id="pinLockScreen" style="display: none;">
+  <div class="pin-box">
+    <h2>🔒 Dashboard Bloqueado</h2>
+    <p id="pinPromptText">Introduce tu PIN de 4 dígitos o contraseña maestra para desbloquear.</p>
+    <input type="password" id="unlockPinInput" placeholder="••••" maxlength="12" onkeypress="if(event.key === 'Enter') unlockApp()">
+    <button onclick="unlockApp()" style="width: 100%; padding: 12px;">Desbloquear</button>
+  </div>
+</div>
+
+<!-- Modal de aviso serio de backup: aparece como mucho una vez al día si hace mucho que no exportas -->
+<div class="modal-backdrop" id="urgentBackupModalBackdrop">
+  <div class="modal" style="text-align:center;">
+    <div style="font-size:2rem;">⚠️💾</div>
+    <h3 id="urgentBackupModalTitle">Hace tiempo que no hay copia de seguridad</h3>
+    <p id="urgentBackupModalText" style="color:var(--subtext); font-size:0.9rem;"></p>
+    <div class="modal-actions" style="justify-content:center;">
+      <button class="btn-secondary" onclick="dismissUrgentBackupModal()">Recordarme mañana</button>
+      <button class="btn-cyan" onclick="dismissUrgentBackupModal(); openEncryptedExportModal();">💾 Exportar Ahora</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pantalla de Selección Inicial (Home) con Modo Oscuro y Solo Lectura en el Menú -->
+<div class="home-screen" id="homeScreen">
+  <h1>Dashboard Personal</h1>
+  <p>Selecciona una opción para comenzar</p>
+
+  <div id="homeTodaySummary"></div>
+  <div id="homeExportWarning"></div>
+  <div id="homeTodayBirthdayBanner"></div>
+  <div id="homeBirthdaysBanner"></div>
+
+  <div class="global-search-wrapper">
+    <input type="text" id="globalSearchInput" placeholder="🔍 Buscar en todo el dashboard (movimientos, notas, tareas, contactos...)" oninput="runGlobalSearch()" onblur="setTimeout(hideGlobalSearchResults, 200)">
+    <div class="global-search-results" id="globalSearchResults"></div>
+  </div>
+
+  <div class="portal-grid">
+    <div class="portal-card" onclick="goToApp()">
+      <span>💶</span>
+      <h3>Economía</h3>
+    </div>
+    <div class="portal-card" onclick="goToCalendarNotes()">
+      <span>🗓️</span>
+      <h3>Calendario</h3>
+    </div>
+    <div class="portal-card" onclick="goToContacts()">
+      <span>📇</span>
+      <h3>Contactos</h3>
+    </div>
+    <div class="portal-card" onclick="goToMediaReviews()">
+      <span>🎬</span>
+      <h3>Reseñas</h3>
+    </div>
+    <div class="portal-card" onclick="goToSeriesLibrary()">
+      <span>📺</span>
+      <h3>Mis Series</h3>
+    </div>
+    <div class="portal-card" onclick="goToNotes()">
+      <span>📝</span>
+      <h3>Notas</h3>
+    </div>
+    <div class="portal-card" onclick="goToTasks()">
+      <span>✅</span>
+      <h3>Tareas</h3>
+    </div>
+    <div class="portal-card" onclick="goToFood()">
+      <span>🍽️</span>
+      <h3>Alimentación</h3>
+    </div>
+  </div>
+  
+  <div class="home-global-actions">
+    <input type="file" id="importFileInput" style="display: none;" accept=".json" onchange="importJSONFile(event)">
+  </div>
+</div>
+
+<!-- Barra para volver al menú de selección -->
+<div class="back-home-bar" id="backHomeBar">
+  <button onclick="goHome()" class="btn-secondary">⬅️ Volver al Menú Principal</button>
+  <span id="saveStatus" class="save-status-badge status-saved">✅ Guardado</span>
+</div>
+
+<!-- Vista de Notas Simple -->
+<div class="notes-viewport" id="notesViewport">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+    <h2>📝 Mis Notas</h2>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div class="media-view-toggle">
+        <button class="media-view-btn active" id="notesViewGridBtn" onclick="setNotesViewMode('grid')" title="Vista en cuadrícula">🖼️ Cuadrícula</button>
+        <button class="media-view-btn" id="notesViewListBtn" onclick="setNotesViewMode('list')" title="Vista en lista">📋 Lista</button>
+      </div>
+      <button onclick="openNoteModal()" class="hide-on-readonly">+ Nueva Nota</button>
+    </div>
+  </div>
+  <div class="filter-bar">
+    <input type="text" id="searchNoteInput" placeholder="🔍 Buscar en tus notas..." oninput="renderNotesList()">
+    <select id="noteCategoryFilter" onchange="renderNotesList()">
+      <option value="">Todas las categorías</option>
+    </select>
+    <select id="noteSortSelect" onchange="renderNotesList()">
+      <option value="recent">Más recientes primero</option>
+      <option value="oldest">Más antiguas primero</option>
+      <option value="alpha">Alfabético (A-Z)</option>
+    </select>
+  </div>
+  <div class="notes-hashtag-bar" id="notesHashtagBar"></div>
+  <div class="notes-grid" id="notesGrid"></div>
+</div>
+
+<!-- Vista de Tareas con Círculos de Prioridad (Rojo, Naranja, Verde) -->
+<div class="tasks-viewport" id="tasksViewport">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+    <h2>✅ Gestión de Tareas</h2>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <div class="tasks-view-toggle">
+        <button class="media-view-btn active" id="tasksViewListBtn" onclick="setTasksViewMode('list')">📋 Lista</button>
+        <button class="media-view-btn" id="tasksViewKanbanBtn" onclick="setTasksViewMode('kanban')">🗂️ Kanban</button>
+        <button class="media-view-btn" id="tasksViewMatrixBtn" onclick="setTasksViewMode('matrix')">🧭 Matriz</button>
+      </div>
+      <select id="taskSortSelect" onchange="renderTasksList()" style="max-width: 200px;">
+        <option value="default">Orden por defecto</option>
+        <option value="dueDate">Por fecha límite</option>
+      </select>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+    <input type="text" id="taskInput" placeholder="Añadir nueva tarea..." style="flex: 2; min-width: 180px;" onkeypress="if(event.key === 'Enter') addTask()">
+    <select id="taskPriorityInput" style="flex: 1; min-width: 140px;">
+      <option value="urgente">Urgente 🔴</option>
+      <option value="medio">Medio 🟠</option>
+      <option value="no_urgente">No Urgente 🟢</option>
+    </select>
+    <input type="date" id="taskDueDateInput" style="flex: 1; min-width: 130px;">
+  </div>
+  <div style="display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+    <input type="text" id="taskProjectInput" list="taskProjectSuggestions" placeholder="Proyecto (ej. Hogar, Trabajo)" style="flex: 1; min-width: 160px;">
+    <datalist id="taskProjectSuggestions"></datalist>
+    <label class="pass-option-row" style="flex: 1; min-width: 160px; background: rgba(0,0,0,0.02); padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); margin: 0;">
+      <span style="font-size:0.85rem;">⭐ Importante</span>
+      <input type="checkbox" id="taskImportantInput" style="width: 18px; height: 18px; cursor: pointer;">
+    </label>
+  </div>
+  <div style="display: flex; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; align-items: center;">
+    <select id="taskContactInput" style="flex: 1; min-width: 180px;">
+      <option value="">Sin contacto relacionado</option>
+    </select>
+    <select id="taskRepeatInput" style="flex: 1; min-width: 130px;" onchange="updateTaskRepeatExtraFields()">
+      <option value="">No se repite</option>
+      <option value="weekly">Cada semana</option>
+      <option value="monthly">Cada mes</option>
+      <option value="days_after_completion">X días después de completarla</option>
+      <option value="last_weekday_of_month">Último día de la semana del mes</option>
+    </select>
+    <div class="color-swatch-picker" id="taskColorPicker" style="margin-bottom: 0;"></div>
+  </div>
+  <div style="display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; align-items: center;">
+    <input type="number" id="taskRepeatCustomDaysInput" min="1" placeholder="Nº de días" class="hidden" style="flex: 1; min-width: 120px;">
+    <select id="taskRepeatWeekdayInput" class="hidden" style="flex: 1; min-width: 160px;">
+      <option value="1">Lunes</option>
+      <option value="2">Martes</option>
+      <option value="3">Miércoles</option>
+      <option value="4">Jueves</option>
+      <option value="5">Viernes</option>
+      <option value="6">Sábado</option>
+      <option value="0">Domingo</option>
+    </select>
+    <button onclick="addTask()" class="hide-on-readonly">Añadir</button>
+  </div>
+
+  <div class="task-gamification-bar">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div><strong id="taskLevelLabel">Nivel 1</strong> <span style="font-size:0.75rem; color:var(--subtext);" id="taskXpLabel">0 XP</span></div>
+      <div style="font-size:0.85rem;">🔥 Racha: <strong id="taskStreakLabel">0</strong> días</div>
+    </div>
+    <div class="task-xp-bar-bg"><div class="task-xp-bar-fill" id="taskXpBarFill" style="width:0%;"></div></div>
+  </div>
+
+  <div id="taskStatsBox" class="budget-box" style="margin-top: 0;"></div>
+
+  <div class="tasks-smart-filters">
+    <button class="tasks-smart-filter-btn active" onclick="setTaskSmartFilter('')">Todas</button>
+    <button class="tasks-smart-filter-btn" onclick="setTaskSmartFilter('inbox')">📥 Inbox</button>
+    <button class="tasks-smart-filter-btn" onclick="setTaskSmartFilter('overdue')">🔴 Vencidas</button>
+    <button class="tasks-smart-filter-btn" onclick="setTaskSmartFilter('today')">📅 Para Hoy</button>
+    <button class="tasks-smart-filter-btn" onclick="setTaskSmartFilter('week')">🗓️ Próximos 7 días</button>
+    <select id="taskProjectFilter" onchange="renderTasksList()" style="margin-left:auto;">
+      <option value="">Todos los proyectos</option>
+    </select>
+    <button class="btn-secondary" onclick="exportTasksToIcs()" title="Exportar tareas con fecha a tu calendario">📅 Exportar .ics</button>
+  </div>
+
+  <!-- Vista Lista (columnas por prioridad) -->
+  <div class="tasks-grid-3" id="tasksListView">
+    <div class="tasks-column" style="border-top: 3px solid var(--danger);" ondragover="event.preventDefault()" ondrop="handleColumnDrop(event, 'urgente', 'priority')">
+      <h4><span class="priority-dot urgente" style="display:inline-block; margin-right:4px;"></span> Urgente <span id="colUrgenteCount" style="font-size:0.75rem; color:var(--subtext);">(0)</span></h4>
+      <div id="colUrgenteList"></div>
+    </div>
+    <div class="tasks-column" style="border-top: 3px solid var(--accent);" ondragover="event.preventDefault()" ondrop="handleColumnDrop(event, 'medio', 'priority')">
+      <h4><span class="priority-dot medio" style="display:inline-block; margin-right:4px;"></span> Medio <span id="colMedioCount" style="font-size:0.75rem; color:var(--subtext);">(0)</span></h4>
+      <div id="colMedioList"></div>
+    </div>
+    <div class="tasks-column" style="border-top: 3px solid var(--success);" ondragover="event.preventDefault()" ondrop="handleColumnDrop(event, 'no_urgente', 'priority')">
+      <h4><span class="priority-dot no_urgente" style="display:inline-block; margin-right:4px;"></span> No Urgente <span id="colNoUrgenteCount" style="font-size:0.75rem; color:var(--subtext);">(0)</span></h4>
+      <div id="colNoUrgenteList"></div>
+    </div>
+  </div>
+
+  <!-- Vista Kanban -->
+  <div class="kanban-board hidden" id="tasksKanbanView">
+    <div class="kanban-column" ondragover="event.preventDefault(); this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="this.classList.remove('drag-over'); handleColumnDrop(event, 'todo', 'kanban')">
+      <h4>📥 Por Hacer <span id="kanbanTodoCount" style="font-size:0.75rem; color:var(--subtext);">(0)</span></h4>
+      <div id="kanbanTodoList"></div>
+    </div>
+    <div class="kanban-column" ondragover="event.preventDefault(); this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="this.classList.remove('drag-over'); handleColumnDrop(event, 'in_progress', 'kanban')">
+      <h4>🔧 En Proceso <span id="kanbanInProgressCount" style="font-size:0.75rem; color:var(--subtext);">(0)</span></h4>
+      <div id="kanbanInProgressList"></div>
+    </div>
+    <div class="kanban-column" ondragover="event.preventDefault(); this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="this.classList.remove('drag-over'); handleColumnDrop(event, 'done', 'kanban')">
+      <h4>✅ Completado <span id="kanbanDoneCount" style="font-size:0.75rem; color:var(--subtext);">(0)</span></h4>
+      <div id="kanbanDoneList"></div>
+    </div>
+  </div>
+
+  <!-- Vista Matriz de Eisenhower -->
+  <div class="eisenhower-matrix hidden" id="tasksMatrixView">
+    <div class="eisenhower-quadrant q1">
+      <h4>🔥 Urgente e Importante — Hacer ya</h4>
+      <div id="matrixQ1List"></div>
+    </div>
+    <div class="eisenhower-quadrant q2">
+      <h4>🗓️ No Urgente pero Importante — Planificar</h4>
+      <div id="matrixQ2List"></div>
+    </div>
+    <div class="eisenhower-quadrant q3">
+      <h4>🤝 Urgente pero No Importante — Delegar</h4>
+      <div id="matrixQ3List"></div>
+    </div>
+    <div class="eisenhower-quadrant q4">
+      <h4>🗑️ Ni Urgente ni Importante — Posponer</h4>
+      <div id="matrixQ4List"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Gasto Rápido desde una Tarea -->
+<div class="modal-backdrop" id="taskExpenseModalBackdrop">
+  <div class="modal">
+    <h3>💰 Registrar como Gasto</h3>
+    <div class="form-grid" style="grid-template-columns: 1fr;">
+      <input type="text" id="taskExpenseDescInput" placeholder="Descripción">
+      <select id="taskExpenseCategoryInput"></select>
+      <input type="number" id="taskExpenseAmountInput" placeholder="Importe (€)" step="0.01" min="0">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeTaskExpenseModal()">Cancelar</button>
+      <button onclick="confirmTaskExpense()">Guardar Gasto</button>
+    </div>
+  </div>
+</div>
+
+<!-- Vista de Alimentación: diario, menú semanal y plantillas (sin calorías) -->
+<div class="food-viewport" id="foodViewport" style="display:none;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+    <h2>🍽️ Alimentación</h2>
+  </div>
+
+  <div class="shopping-tabs">
+    <button class="shopping-tab-btn active" onclick="switchFoodTab('diario', this)">📔 Diario</button>
+    <button class="shopping-tab-btn" onclick="switchFoodTab('semana', this)">📅 Menú semanal</button>
+    <button class="shopping-tab-btn" onclick="switchFoodTab('plantillas', this)">🔁 Plantillas</button>
+  </div>
+
+  <div id="foodTabDiario">
+    <div class="month-nav" style="margin-bottom: 12px;">
+      <button onclick="changeFoodMonth(-1)">&lt;</button>
+      <h3 id="foodMonthTitle"></h3>
+      <button onclick="changeFoodMonth(1)">&gt;</button>
+    </div>
+    <div class="calendar-grid" id="foodCalendarGrid"></div>
+    <div id="foodDayPanel"></div>
+  </div>
+
+  <div id="foodTabSemana" class="hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+      <div class="month-nav">
+        <button onclick="changeFoodWeek(-1)">&lt;</button>
+        <h3 id="foodWeekTitle"></h3>
+        <button onclick="changeFoodWeek(1)">&gt;</button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-secondary" onclick="goFoodThisWeek()">Esta semana</button>
+        <button class="btn-cyan hide-on-readonly" onclick="sendWeekToShopping()" title="Añade los ingredientes de la semana a la lista de Compras (pide confirmación)">🛒 Ingredientes → Compras</button>
+      </div>
+    </div>
+    <div class="food-week-grid" id="foodWeekGrid"></div>
+    <div id="foodWeekGuide"></div>
+  </div>
+
+  <div id="foodTabPlantillas" class="hidden">
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;" class="hide-on-readonly">
+      <select id="foodTplTypeInput" style="flex:1; min-width:130px;"></select>
+      <input type="text" id="foodTplTextInput" placeholder="Nombre (ej. Desayuno de siempre)" style="flex:2; min-width:180px;">
+      <input type="text" id="foodTplIngInput" placeholder="Ingredientes, separados por comas" style="flex:2; min-width:180px;">
+      <button onclick="addFoodTemplate()">Crear plantilla</button>
+    </div>
+    <div id="foodTplGroups" class="food-group-checks hide-on-readonly" style="margin-bottom:12px;"></div>
+    <div id="foodTemplatesList"></div>
+  </div>
+</div>
+
+<!-- Modal: añadir / editar comida -->
+<div class="modal-backdrop" id="mealModalBackdrop">
+  <div class="modal">
+    <h3 id="mealModalTitle">🍽️ Añadir comida</h3>
+    <div class="form-grid" style="grid-template-columns: 1fr;">
+      <select id="mealTemplateSelect" onchange="applyMealTemplateToModal()"></select>
+      <input type="date" id="mealDateInput">
+      <select id="mealTypeInput"></select>
+      <input type="text" id="mealTextInput" placeholder="¿Qué se come? (ej. Lentejas con chorizo)" onkeypress="if(event.key === 'Enter') saveMeal()">
+      <input type="text" id="mealIngredientsInput" placeholder="Ingredientes (opcional), separados por comas">
+      <div>
+        <div style="font-size:0.8rem; color:var(--subtext); margin-bottom:4px;">Grupos de alimentos (para la guía):</div>
+        <div id="mealGroupsInput" class="food-group-checks"></div>
+      </div>
+      <label style="font-size:0.85rem; display:flex; align-items:center; gap:6px;">
+        <input type="checkbox" id="mealSaveTemplateInput"> Guardar como plantilla
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeMealModal()">Cancelar</button>
+      <button onclick="saveMeal()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Vista de Generador de Contraseñas -->
+<div class="pass-viewport" id="passViewport">
+  <h2 style="margin-bottom: 20px;">🔐 Generador de Contraseñas Seguras</h2>
+
+  <div class="pass-mode-switch">
+    <button class="pass-mode-btn active" id="btnModeRandom" onclick="setPassMode('random')">Aleatoria</button>
+    <button class="pass-mode-btn" id="btnModeMemorable" onclick="setPassMode('memorable')">Memorizable</button>
+  </div>
+
+  <div class="pass-display-box">
+    <input type="text" id="generatedPassword" readonly placeholder="Pulsa generar">
+    <button onclick="copyGeneratedPassword()" class="btn-cyan">📋 Copiar</button>
+    <button onclick="showPassQRCode()" class="btn-secondary" title="Mostrar Código QR">📱 QR</button>
+  </div>
+
+  <div class="pass-strength-container">
+    <div class="pass-strength-header">
+      <span>Seguridad</span>
+      <span id="passStrengthText">-</span>
+    </div>
+    <div class="pass-strength-bar-bg">
+      <div id="passStrengthBar" class="pass-strength-bar-fill"></div>
+    </div>
+  </div>
+
+  <!-- Modo Aleatorio -->
+  <div id="optionsRandom" class="pass-options">
+    <div style="margin-bottom: 8px;">
+      <label class="pass-length-label">Longitud: <span id="passLengthVal">16</span> caracteres</label>
+      <input type="range" id="passLengthInput" min="6" max="64" value="16" oninput="document.getElementById('passLengthVal').innerText = this.value; generatePassword();" style="width: 100%;">
+    </div>
+
+    <div class="pass-option-row">
+      <span>Incluir Mayúsculas (A-Z)</span>
+      <input type="checkbox" id="passUpper" checked onchange="generatePassword()" style="width: 18px; height: 18px; cursor: pointer;">
+    </div>
+    <div class="pass-option-row">
+      <span>Incluir Minúsculas (a-z)</span>
+      <input type="checkbox" id="passLower" checked onchange="generatePassword()" style="width: 18px; height: 18px; cursor: pointer;">
+    </div>
+    <div class="pass-option-row">
+      <span>Incluir Números (0-9)</span>
+      <input type="checkbox" id="passNumbers" checked onchange="generatePassword()" style="width: 18px; height: 18px; cursor: pointer;">
+    </div>
+    <div class="pass-option-row">
+      <span>Incluir Símbolos (!@#$...)</span>
+      <input type="checkbox" id="passSymbols" checked onchange="generatePassword()" style="width: 18px; height: 18px; cursor: pointer;">
+    </div>
+    <div class="pass-option-row">
+      <span>Excluir similares (1, l, I, 0, O)</span>
+      <input type="checkbox" id="passExcludeSimilar" onchange="generatePassword()" style="width: 18px; height: 18px; cursor: pointer;">
+    </div>
+  </div>
+
+  <!-- Modo Memorizable -->
+  <div id="optionsMemorable" class="pass-options hidden">
+    <div>
+      <label class="pass-length-label">Número de palabras: <span id="wordCountVal">4</span></label>
+      <input type="range" id="wordCountInput" min="3" max="8" value="4" oninput="document.getElementById('wordCountVal').innerText = this.value; generatePassword();" style="width: 100%;">
+    </div>
+    <div class="pass-option-row">
+      <span>Separador</span>
+      <select id="wordSeparator" onchange="generatePassword()">
+        <option value="-">Guion (-)</option>
+        <option value="_">Guion bajo (_)</option>
+        <option value=".">Punto (.)</option>
+        <option value=" ">Espacio ( )</option>
+      </select>
+    </div>
+    <div class="pass-option-row">
+      <span>Capitalizar palabras</span>
+      <input type="checkbox" id="wordCapitalize" checked onchange="generatePassword()" style="width: 18px; height: 18px; cursor: pointer;">
+    </div>
+    <div class="pass-option-row">
+      <span>Incluir un número aleatorio</span>
+      <input type="checkbox" id="wordIncludeNumber" checked onchange="generatePassword()" style="width: 18px; height: 18px; cursor: pointer;">
+    </div>
+  </div>
+
+  <div style="text-align: center;">
+    <button onclick="generatePassword()" style="width: 100%; padding: 12px; font-size: 1rem;">🔄 Generar Nueva Contraseña</button>
+  </div>
+</div>
+
+<!-- Modal del Código QR del Generador de Contraseñas -->
+<div class="modal-backdrop" id="passQrModalBackdrop">
+  <div class="modal" style="text-align:center; max-width: 320px;">
+    <h3>Código QR</h3>
+    <p style="font-size:0.85rem; color:var(--subtext); margin-bottom:16px;">Escanea con tu móvil para copiar la contraseña</p>
+    <div class="qr-box">
+      <div id="passQrcode"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closePassQRModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Vista de Calculadora (herramienta independiente, embebida en un iframe aislado) -->
+<div class="tool-viewport wide" id="calculatorViewport" style="display:none;">
+  <iframe id="calculatorFrame" class="tool-iframe" title="Calculadora"></iframe>
+</div>
+
+<!-- Vista de Temporizador (herramienta independiente, embebida en un iframe aislado) -->
+<div class="tool-viewport" id="timerViewport" style="display:none;">
+  <iframe id="timerFrame" class="tool-iframe" title="Temporizador"></iframe>
+</div>
+
+<!-- Vista de Mis Series (biblioteca de series; herramienta independiente embebida en un iframe aislado) -->
+<div class="tool-viewport wide" id="seriesLibraryViewport" style="display:none;">
+  <iframe id="seriesLibraryFrame" class="tool-iframe" title="Mis Series"></iframe>
+</div>
+
+<!-- Vista de Gestor de Contactos con Edición -->
+<div class="contacts-viewport" id="contactsViewport">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+    <h2>📇 Agenda de Contactos</h2>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <div class="contacts-view-toggle">
+        <button class="media-view-btn active" id="contactsViewCardsBtn" onclick="setContactsViewMode('cards')" title="Vista en tarjetas">🪪 Tarjetas</button>
+        <button class="media-view-btn" id="contactsViewTableBtn" onclick="setContactsViewMode('table')" title="Vista en tabla">📋 Tabla</button>
+      </div>
+      <button onclick="openContactModal()" class="hide-on-readonly">+ Nuevo Contacto</button>
+    </div>
+  </div>
+  <div class="filter-bar">
+    <input type="text" id="searchContactInput" placeholder="🔍 Buscar contacto..." oninput="renderContactsList()">
+    <select id="contactGroupFilter" onchange="renderContactsList()">
+      <option value="">Todos los grupos</option>
+      <option value="familia">👨‍👩‍👧 Familia</option>
+      <option value="amigos">🧑‍🤝‍🧑 Amigos</option>
+      <option value="trabajo">💼 Trabajo</option>
+      <option value="otro">📌 Otro</option>
+    </select>
+    <select id="contactTagFilter" onchange="renderContactsList()">
+      <option value="">Todas las etiquetas</option>
+    </select>
+  </div>
+  <div class="contacts-az-bar" id="contactsAzBar"></div>
+  <div class="contacts-grid" id="contactsGrid"></div>
+  <div id="contactsTableWrap" class="hidden" style="overflow-x:auto;">
+    <table class="contacts-table">
+      <thead>
+        <tr><th></th><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Grupo</th><th>Etiquetas</th><th></th></tr>
+      </thead>
+      <tbody id="contactsTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Vista de Reseñas Multimedia -->
+<div class="media-viewport" id="mediaViewport">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+    <h2>🎬 Reseñas Multimedia</h2>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <div class="media-view-toggle">
+        <button class="media-view-btn active" id="mediaViewListBtn" onclick="setMediaViewMode('list')" title="Vista en lista">📋 Lista</button>
+        <button class="media-view-btn" id="mediaViewGridBtn" onclick="setMediaViewMode('grid')" title="Vista en cuadrícula">🖼️ Carteles</button>
+      </div>
+      <button class="btn-secondary" onclick="toggleMediaStatsPanel()">📊 Estadísticas</button>
+      <button onclick="openMediaModal()" class="hide-on-readonly">+ Nueva Reseña</button>
+    </div>
+  </div>
+
+  <div id="mediaStatsPanel" class="media-stats-panel">
+    <div class="media-stats-summary-row">
+      <div class="media-stats-stat-box"><strong id="statTotalWorks">0</strong><span>Obras registradas</span></div>
+      <div class="media-stats-stat-box"><strong id="statTotalHours">0h</strong><span>Tiempo invertido (aprox.)</span></div>
+      <div class="media-stats-stat-box"><strong id="statAvgRating">0</strong><span>Nota media</span></div>
+      <div class="media-stats-stat-box"><strong id="statTotalRewatch">0</strong><span>Re-visiones totales</span></div>
+    </div>
+    <div class="media-stats-charts-row">
+      <div class="chart-box">
+        <h4>Distribución de Notas</h4>
+        <canvas id="mediaRatingChart"></canvas>
+      </div>
+      <div class="chart-box">
+        <h4>Géneros / Etiquetas Favoritas</h4>
+        <canvas id="mediaGenreChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="media-type-tabs">
+    <button class="media-type-btn active" onclick="switchMediaTypeTab('animes')">Animes</button>
+    <button class="media-type-btn" onclick="switchMediaTypeTab('peliculas_anime')">Películas Anime</button>
+    <button class="media-type-btn" onclick="switchMediaTypeTab('peliculas')">Películas</button>
+    <button class="media-type-btn" onclick="switchMediaTypeTab('peliculas_animadas')">Películas Animadas</button>
+    <button class="media-type-btn" onclick="switchMediaTypeTab('series')">Series</button>
+    <button class="media-type-btn" onclick="switchMediaTypeTab('series_animadas')">Series Animadas</button>
+    <button class="media-type-btn" onclick="switchMediaTypeTab('libros')">📚 Libros</button>
+    <button class="media-type-btn" onclick="switchMediaTypeTab('manga')">📖 Manga</button>
+  </div>
+
+  <div class="media-status-tabs">
+    <button class="media-status-btn active" onclick="switchMediaStatusTab('siguiendo')">⏳ Siguiendo</button>
+    <button class="media-status-btn" onclick="switchMediaStatusTab('visto')">👁️ Visto</button>
+    <button class="media-status-btn" onclick="switchMediaStatusTab('favoritos')">⭐ Favoritos</button>
+    <button class="media-status-btn" onclick="switchMediaStatusTab('pendientes')">📌 Pendientes</button>
+  </div>
+
+  <div class="filter-bar" style="margin-bottom: 12px;">
+    <input type="text" id="searchMediaInput" placeholder="🔍 Buscar título..." oninput="renderMediaList()">
+    <select id="filterMediaRating" onchange="renderMediaList()">
+      <option value="">Todas las valoraciones (1-10)</option>
+      <option value="10">10 / 10 🏆</option>
+      <option value="9">9 / 10 ⭐</option>
+      <option value="8">8 / 10 ⭐</option>
+      <option value="7">7 / 10 ⭐</option>
+      <option value="6">6 / 10</option>
+      <option value="5">5 / 10</option>
+      <option value="4">4 / 10 o menos</option>
+    </select>
+    <select id="filterMediaTag" onchange="renderMediaList()">
+      <option value="">Todos los géneros/etiquetas</option>
+    </select>
+    <select id="sortMediaSelect" onchange="renderMediaList()">
+      <option value="recent">Más recientes primero</option>
+      <option value="rating_desc">Mejor valoradas primero</option>
+      <option value="rating_asc">Peor valoradas primero</option>
+      <option value="alpha">Alfabético (A-Z)</option>
+      <option value="year_desc">Año de estreno (más nuevo)</option>
+      <option value="year_asc">Año de estreno (más antiguo)</option>
+    </select>
+  </div>
+
+  <div class="media-grid" id="mediaGrid"></div>
+  <div class="poster-grid hidden" id="mediaPosterGrid"></div>
+</div>
+
+<!-- Vista de Cumpleaños y Eventos -->
+<div class="reminders-viewport" id="birthdaysViewport">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+    <h2>🎂 Cumpleaños y Eventos</h2>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn-cyan" onclick="exportBirthdaysToIcs()" title="Exportar a Google Calendar, Outlook, etc.">📅 Exportar a .ics</button>
+      <button class="btn-secondary" onclick="exportBirthdaysToPDF()" title="Exportar como PDF para imprimir">📄 Exportar a PDF</button>
+      <button onclick="openBirthdayModal()" class="hide-on-readonly">+ Añadir</button>
+    </div>
+  </div>
+
+  <div class="birthday-view-toggle" style="margin-bottom:16px;">
+    <button class="media-view-btn active" id="birthdayViewYearBtn" onclick="setBirthdayViewMode('year')">📅 Vista Anual</button>
+    <button class="media-view-btn" id="birthdayViewProximityBtn" onclick="setBirthdayViewMode('proximity')">📋 Por Cercanía</button>
+  </div>
+
+  <div id="birthdayYearModeContainer">
+    <div class="year-grid" id="birthdayYearGrid"></div>
+
+    <div id="birthdayMonthView" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:10px; flex-wrap:wrap;">
+        <button class="btn-secondary" onclick="backToBirthdayYear()">← Volver al año</button>
+        <h3 id="birthdayMonthGridTitle" style="margin:0;"></h3>
+        <div class="birthday-view-toggle">
+          <button class="media-view-btn active" id="birthdayMonthViewCalBtn" onclick="setBirthdayMonthViewMode('calendar')">🗓️ Calendario</button>
+          <button class="media-view-btn" id="birthdayMonthViewMosaicBtn" onclick="setBirthdayMonthViewMode('mosaic')">🖼️ Mosaico</button>
+        </div>
+      </div>
+      <div class="calendar-grid" id="birthdayCalendarGrid"></div>
+      <div class="birthday-mosaic-grid hidden" id="birthdayMosaicGrid"></div>
+    </div>
+  </div>
+
+  <div id="birthdayProximityContainer" class="hidden">
+    <div class="birthday-proximity-list" id="birthdayProximityList"></div>
+  </div>
+</div>
+
+<!-- Modal Añadir/Editar Cumpleaños o Evento -->
+<div class="modal-backdrop" id="birthdayModalBackdrop">
+  <div class="modal">
+    <h3 id="birthdayModalTitle">Nuevo Cumpleaños/Evento</h3>
+    <input type="hidden" id="birthdayEditId">
+    <div class="form-grid" style="grid-template-columns: 1fr;">
+      <input type="text" id="birthdayNameInput" placeholder="Nombre (ej. María, Boda de Ana...)">
+      <select id="birthdayTypeInput">
+        <option value="cumpleanos">🎂 Cumpleaños</option>
+        <option value="fiesta">🎉 Fiesta</option>
+        <option value="evento">📌 Evento</option>
+      </select>
+      <input type="date" id="birthdayDateInput">
+      <input type="text" id="birthdayNoteInput" placeholder="Nota opcional">
+
+      <div style="background: rgba(0,0,0,0.02); border: 1px solid var(--border); padding: 10px; border-radius: 8px;">
+        <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">🎁 Planificador de Regalo (opcional)</label>
+        <textarea id="birthdayGiftIdeasInput" placeholder="Ideas de regalo (2-3 ideas, una por línea)" rows="2"></textarea>
+        <div class="form-grid" style="margin-top:8px;">
+          <select id="birthdayGiftStatusInput">
+            <option value="">Sin estado</option>
+            <option value="pensado">💡 Pensado</option>
+            <option value="comprado">🛒 Comprado</option>
+            <option value="envuelto">🎁 Envuelto</option>
+            <option value="entregado">🚚 Entregado</option>
+          </select>
+          <input type="number" id="birthdayGiftBudgetInput" placeholder="Presupuesto (€)" min="0" step="0.01">
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeBirthdayModal()">Cancelar</button>
+      <button onclick="saveBirthday()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Día de Cumpleaños/Eventos -->
+<div class="modal-backdrop" id="birthdayMonthModalBackdrop">
+  <div class="modal">
+    <h3 id="birthdayMonthModalTitle">Eventos del día</h3>
+    <div id="birthdayMonthModalList"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeBirthdayMonthModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Vista de Compras: Lista Rápida, Wishlist y Seguimiento de Pedidos -->
+<div class="shopping-viewport" id="shoppingViewport" style="display:none; width: 100%; max-width: 1000px; background: var(--card); padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid var(--border); margin-bottom: 30px;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+    <h2>🛒 Compras</h2>
+  </div>
+
+  <div class="shopping-tabs">
+    <button class="shopping-tab-btn active" onclick="switchShoppingTab('lista')">🛒 Lista de la Compra</button>
+    <button class="shopping-tab-btn" onclick="switchShoppingTab('wishlist')">🎁 Wishlist</button>
+    <button class="shopping-tab-btn" onclick="switchShoppingTab('pedidos')">📦 Pedidos Online</button>
+  </div>
+
+  <!-- Pestaña: Lista de la Compra Rápida -->
+  <div id="shoppingTabLista">
+    <div style="display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+      <input type="text" id="shoppingItemInput" placeholder="Añadir producto..." style="flex: 2; min-width: 160px;" onkeypress="if(event.key === 'Enter') addShoppingItem()">
+      <select id="shoppingAisleInput" style="flex: 1; min-width: 160px;"></select>
+      <input type="number" id="shoppingPriceInput" placeholder="Precio est. (€)" min="0" step="0.01" style="flex: 1; min-width: 130px;">
+      <button onclick="addShoppingItem()" class="hide-on-readonly">Añadir</button>
+    </div>
+    <div style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;">
+      <button class="btn-secondary" onclick="addShoppingAislePrompt()">+ Añadir Categoría</button>
+      <button class="btn-secondary" onclick="loadWeeklyShoppingTemplate()">🔁 Cargar Compra Semanal</button>
+      <button class="btn-cyan" onclick="checkoutShoppingList()" title="Marca todo como comprado y ofrece registrar el gasto">✅ Finalizar Compra</button>
+    </div>
+    <div class="shopping-total-box" id="shoppingTotalBox"></div>
+    <div id="shoppingListContainer"></div>
+  </div>
+
+  <!-- Pestaña: Wishlist -->
+  <div id="shoppingTabWishlist" class="hidden">
+    <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom:16px;">
+      <input type="text" id="wishlistNameInput" placeholder="Nombre del artículo">
+      <select id="wishlistPriorityInput">
+        <option value="imprescindible">🔥 Imprescindible</option>
+        <option value="deseado">🟡 Deseado (esperar rebaja)</option>
+        <option value="capricho">🟢 Capricho secundario</option>
+      </select>
+      <input type="text" id="wishlistLinkInput" placeholder="Enlace a la tienda (opcional)">
+      <input type="text" id="wishlistPhotoInput" placeholder="URL de foto (opcional)">
+      <input type="number" id="wishlistPriceInput" placeholder="Precio (€, opcional)" min="0" step="0.01">
+      <button onclick="addWishlistItem()" class="hide-on-readonly">Añadir a la Wishlist</button>
+    </div>
+    <div class="wishlist-grid" id="wishlistGrid"></div>
+  </div>
+
+  <!-- Pestaña: Seguimiento de Pedidos -->
+  <div id="shoppingTabPedidos" class="hidden">
+    <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom:16px;">
+      <input type="text" id="packageProductInput" placeholder="Producto">
+      <input type="text" id="packageStoreInput" placeholder="Tienda (ej. Amazon)">
+      <input type="text" id="packageTrackingInput" placeholder="Nº de seguimiento (opcional)">
+      <input type="text" id="packageCourierLinkInput" placeholder="Enlace de mensajería (opcional)">
+      <input type="number" id="packagePriceInput" placeholder="Coste (€, opcional)" min="0" step="0.01">
+      <input type="date" id="packageDeliveryDateInput">
+      <button onclick="addPackage()" class="hide-on-readonly">Añadir Pedido</button>
+    </div>
+    <div id="packagesList"></div>
+  </div>
+</div>
+
+
+<!-- Vista de Calendario: notas por día (sin relación con dinero) -->
+<div class="reminders-viewport" id="calendarNotesViewport">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+    <h2>🗓️ Calendario</h2>
+    <button class="btn-cyan" onclick="exportCalendarNotesToIcs()" title="Exportar a Google Calendar, Outlook, etc.">📅 Exportar a .ics</button>
+  </div>
+  <p style="font-size: 0.85rem; color: var(--subtext); margin-bottom: 16px;">Apunta lo que quieras en un día concreto: citas, avisos, recordatorios sueltos... Pulsa un día para añadir o ver tus notas.</p>
+
+  <div class="year-grid" id="calNotesYearGrid"></div>
+
+  <div id="calNotesMonthView" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:10px; flex-wrap:wrap;">
+      <button class="btn-secondary" onclick="backToCalNotesYear()">← Volver al año</button>
+      <h3 id="calNotesMonthGridTitle" style="margin:0;"></h3>
+    </div>
+    <div class="calendar-grid" id="calNotesCalendarGrid"></div>
+  </div>
+</div>
+
+<!-- Modal Día del Calendario -->
+<div class="modal-backdrop" id="calNotesDayModalBackdrop">
+  <div class="modal">
+    <h3 id="calNotesDayModalTitle">Notas del día</h3>
+    <div id="calNotesDayModalList" style="margin-bottom: 12px;"></div>
+    <div class="hide-on-readonly" style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <input type="text" id="calNotesNewNoteInput" placeholder="Escribe algo para este día..." style="flex: 2; min-width: 160px;" onkeypress="if(event.key === 'Enter') addCalendarNote()">
+      <select id="calNotesRepeatInput" style="flex: 1; min-width: 130px;">
+        <option value="">No se repite</option>
+        <option value="weekly">Cada semana</option>
+        <option value="monthly">Cada mes</option>
+        <option value="yearly">Cada año</option>
+      </select>
+      <button onclick="addCalendarNote()">Añadir</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeCalNotesDayModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal genérico de Gasto Rápido (usado por Cumpleaños y Compras) -->
+<div class="modal-backdrop" id="genericExpenseModalBackdrop">
+  <div class="modal">
+    <h3>💰 Registrar Gasto en Finanzas</h3>
+    <div class="form-grid" style="grid-template-columns: 1fr;">
+      <input type="text" id="genericExpenseDescInput" placeholder="Descripción">
+      <select id="genericExpenseCategoryInput"></select>
+      <input type="number" id="genericExpenseAmountInput" placeholder="Importe (€)" step="0.01" min="0">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeGenericExpenseModal()">Cancelar</button>
+      <button onclick="confirmGenericExpense()">Guardar Gasto</button>
+    </div>
+  </div>
+</div>
+
+<!-- Vista de Papelera -->
+<div class="reminders-viewport" id="trashViewport">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+    <h2>🗑️ Papelera</h2>
+    <button class="btn-danger hide-on-readonly" onclick="emptyTrash()">Vaciar Papelera</button>
+  </div>
+  <p style="font-size: 0.85rem; color: var(--subtext); margin-bottom: 16px;">Aquí van los elementos que borras en cualquier sección. Puedes restaurarlos o eliminarlos definitivamente.</p>
+  <div id="trashList"></div>
+</div>
+
+<!-- Vista Principal de Finanzas (Aplicación completa) -->
+<div class="app-viewport" id="appViewport">
+  <!-- Panel Lateral Izquierdo (Huchas / Metas de Ahorro) -->
+  <div class="sidebar-left-wrapper">
+    <div class="sidebar-left-outer">
+      <h3 style="font-size: 1.1rem; margin-bottom: 4px;">🎯 Metas de Ahorro</h3>
+      <p style="font-size: 0.78rem; color: var(--subtext); margin-bottom: 12px;">Crea huchas y aporta para tus objetivos.</p>
+      
+      <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px;">
+        <input type="text" id="goalName" placeholder="Objetivo (ej. Viaje)" style="font-size: 0.85rem; padding: 7px;">
+        <input type="number" id="goalTarget" placeholder="Objetivo €" step="0.01" style="font-size: 0.85rem; padding: 7px;">
+      </div>
+      <div style="margin-bottom: 14px; text-align: right;">
+        <button onclick="addGoal()" class="btn-cyan hide-on-readonly" style="width: 100%; padding: 7px;">Crear Hucha</button>
+      </div>
+
+      <div class="movement-list" id="goalsList" style="max-height: 420px;"></div>
+    </div>
+  </div>
+
+  <!-- Contenedor Central (Calendario y Finanzas) -->
+  <div class="container">
+    <header>
+      <div class="header-top-row">
+        <div class="month-nav">
+          <button onclick="changeMonth(-1)">&lt;</button>
+          <h2 id="monthTitle"></h2>
+          <button onclick="changeMonth(1)">&gt;</button>
+        </div>
+        
+        <div class="header-right-group">
+          <button onclick="toggleView()" id="viewBtn" class="btn-secondary">📋 Lista</button>
+          <button onclick="toggleYearView()" id="yearBtn" class="btn-secondary">📅 Vista Anual</button>
+          <button onclick="openAntSimulatorModal()" class="btn-accent" title="Simulador de Gastos Hormiga">🐜 Simulador</button>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button onclick="openCategoriesModal()" class="btn-secondary">⚙️ Categorías</button>
+        <button onclick="openBudgetsModal()" class="btn-cyan hide-on-readonly">🎯 Presupuestos</button>
+        <button onclick="openTemplatesModal()" class="btn-accent">🔄 Plantillas</button>
+        <button onclick="generateFormalPDFReport()" class="btn-secondary" title="Genera un reporte mensual formal optimizado para PDF">📄 Informe PDF</button>
+        <button onclick="exportToCSV()" class="btn-secondary">📥 CSV Mes</button>
+        <button onclick="exportYearToCSV()" class="btn-secondary">📥 CSV Año</button>
+      </div>
+    </header>
+
+    <!-- Encabezado exclusivo para el Informe PDF -->
+    <div class="pdf-report-only" style="margin-bottom: 24px; border-bottom: 2px solid #1e293b; padding-bottom: 12px;">
+      <h1 style="font-size: 1.8rem; margin-bottom: 4px;">INFORME FINANCIERO MENSUAL</h1>
+      <p id="pdfReportSubtitle" style="color: #64748b; font-size: 1rem;"></p>
+      <p style="font-size: 0.8rem; color: #94a3b8; margin-top: 4px;">Generado automáticamente desde Dashboard Personal</p>
+    </div>
+
+    <!-- Semáforo de Salud Financiera -->
+    <div id="healthBar" class="health-bar health-good">
+      <span id="healthIcon">🟢</span>
+      <span id="healthText">Salud Financiera: Evaluando...</span>
+    </div>
+
+    <div class="summary-bar">
+      <div class="summary-item">
+        <label>INGRESOS</label>
+        <span id="monthIncome" class="text-income">+0.00 €</span>
+      </div>
+      <div class="summary-item">
+        <label>GASTOS</label>
+        <span id="monthExpense" class="text-expense">-0.00 €</span>
+      </div>
+      <div class="summary-item">
+        <label>BALANCE</label>
+        <span id="monthBalance">0.00 €</span>
+      </div>
+    </div>
+
+    <div class="budget-box" id="budgetBox" style="display: none;">
+      <h4 style="font-size: 0.85rem; color: var(--subtext); margin-bottom: 10px;">🎯 Presupuestos del mes</h4>
+      <div id="budgetBoxContent"></div>
+    </div>
+
+    <div id="mainContentArea">
+      <div class="filter-bar">
+        <input type="text" id="searchInput" placeholder="🔍 Buscar por concepto..." oninput="renderApp()">
+        <select id="categoryFilter" onchange="renderApp()"></select>
+        <select id="tagFilter" onchange="renderApp()"></select>
+      </div>
+
+      <div class="charts-container">
+        <div class="chart-box">
+          <h4>Gastos por Categoría</h4>
+          <canvas id="categoryChart"></canvas>
+        </div>
+        <div class="chart-box">
+          <h4>Comparativa de Ingresos vs Gastos</h4>
+          <canvas id="comparisonChart"></canvas>
+        </div>
+        <div class="chart-box full-width">
+          <h4>Evolución y Proyección de Ahorro a 12 Meses (Forecast)</h4>
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stats-item">
+          <label>Día Mayor Gasto</label>
+          <span id="statPeakDay">-</span>
+        </div>
+        <div class="stats-item">
+          <label>Promedio Diario Gasto</label>
+          <span id="statAvgExpense">0.00 €</span>
+        </div>
+        <div class="stats-item">
+          <label>Categoría Top Gastos</label>
+          <span id="statTopCategory">-</span>
+        </div>
+      </div>
+
+      <div class="calendar-grid" id="calendar"></div>
+
+      <div id="listView" style="display: none;">
+        <div class="movement-list" id="listViewContent" style="max-height: 400px;"></div>
+      </div>
+    </div>
+
+    <!-- Vista Anual -->
+    <div id="yearView" style="display: none;">
+      <h3 style="margin-bottom: 12px; text-align: center;" id="yearTitle">Matriz Anual</h3>
+      <div class="year-grid" id="yearGrid"></div>
+
+      <div class="charts-container" style="margin-top: 20px;">
+        <div class="chart-box full-width">
+          <h4>Comparativa Anual: Ingresos vs Gastos por Año</h4>
+          <canvas id="yearComparisonChart"></canvas>
+        </div>
+      </div>
+
+      <div style="margin-top: 20px; background: rgba(0,0,0,0.02); padding: 16px; border-radius: 8px; border: 1px solid var(--border);">
+        <h4 style="font-size: 0.9rem; color: var(--subtext); margin-bottom: 10px; text-align: center;">Gasto Medio Mensual por Categoría (histórico completo)</h4>
+        <div id="avgCategoryTable"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel Lateral Derecho (Deudas y Switch Oculto) -->
+  <div class="right-sidebar-wrapper">
+    <div class="sidebar-outer">
+      <h3 style="font-size: 1.1rem; margin-bottom: 4px;">🤝 Préstamos y Deudas</h3>
+      <p style="font-size: 0.78rem; color: var(--subtext); margin-bottom: 12px;">Controla quién te debe y a quién debes.</p>
+      
+      <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px;">
+        <select id="debtType" style="font-size: 0.85rem; padding: 7px;">
+          <option value="owe_me">🟢 Me deben</option>
+          <option value="i_owe">🔴 Debo</option>
+        </select>
+        <input type="text" id="debtPerson" placeholder="Persona (ej. Juan)" list="debtContactsList" style="font-size: 0.85rem; padding: 7px;">
+        <datalist id="debtContactsList"></datalist>
+        <input type="text" id="debtConcept" placeholder="Concepto (ej. Cena)" style="font-size: 0.85rem; padding: 7px;">
+        <input type="number" id="debtAmount" placeholder="Importe €" step="0.01" style="font-size: 0.85rem; padding: 7px;">
+      </div>
+      <div style="margin-bottom: 14px; text-align: right;">
+        <button onclick="addDebt()" class="btn-accent hide-on-readonly" style="width: 100%; padding: 7px;">Añadir Deuda</button>
+      </div>
+
+      <div class="movement-list" id="debtsList" style="max-height: 380px;"></div>
+    </div>
+
+    <!-- Switch Vista Oculta / Privacidad -->
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <div class="switch-container" onclick="togglePrivacyMode()">
+        <span>🙈 Oculto</span>
+        <div id="privacyTrack" class="switch-track">
+          <div class="switch-thumb"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Nueva Nota Simple -->
+<div class="modal-backdrop" id="noteModalBackdrop">
+  <div class="modal">
+    <h3 id="noteModalTitleH">Nueva Nota</h3>
+    <input type="hidden" id="noteEditId">
+    <div class="form-grid" style="grid-template-columns: 1fr;">
+      <input type="text" id="noteTitleInput" placeholder="Título de la nota">
+
+      <div>
+        <div class="note-edit-tabs">
+          <button type="button" class="note-edit-tab-btn active" id="noteTabEditBtn" onclick="setNoteEditTab('edit')">✍️ Editar</button>
+          <button type="button" class="note-edit-tab-btn" id="noteTabPreviewBtn" onclick="setNoteEditTab('preview')">👁️ Vista previa</button>
+        </div>
+        <textarea id="noteContentInput" placeholder="Escribe tu nota aquí... Admite # Título, **negrita**, *cursiva*, - listas, - [ ] checklist, &#96;&#96;&#96;código&#96;&#96;&#96;, > cita y #etiquetas" rows="6" oninput="if(document.getElementById('noteTabPreviewBtn').classList.contains('active')) renderNoteModalPreview();"></textarea>
+        <div id="noteModalPreview" class="note-markdown-preview hidden"></div>
+      </div>
+
+      <select id="noteCategoryInput">
+        <option value="">Sin categoría</option>
+      </select>
+      <div>
+        <label style="display:block; font-size: 0.75rem; font-weight: 600; color: var(--subtext); margin-bottom: 4px;">Color de etiqueta:</label>
+        <div class="color-swatch-picker" id="noteColorPicker"></div>
+      </div>
+      <div>
+        <input type="file" id="noteAttachmentInput" accept="image/*" style="display:none;" onchange="handleNoteAttachmentUpload(event)">
+        <button type="button" id="noteAttachmentLabel" class="btn-secondary" onclick="document.getElementById('noteAttachmentInput').click()" style="width:100%;">📎 Adjuntar imagen (opcional)</button>
+      </div>
+
+      <select id="noteLinkedContactInput">
+        <option value="">Sin vincular a ningún contacto</option>
+      </select>
+
+      <div class="pass-option-row" style="background: rgba(0,0,0,0.02); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);">
+        <span>🔒 Proteger nota con PIN</span>
+        <input type="checkbox" id="noteProtectedInput" onchange="document.getElementById('notePinInputRow').classList.toggle('hidden', !this.checked)" style="width: 18px; height: 18px; cursor: pointer;">
+      </div>
+      <div id="notePinInputRow" class="hidden">
+        <input type="password" id="notePinInput" placeholder="PIN de 4-6 dígitos para esta nota" maxlength="6">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeNoteModal()">Cancelar</button>
+      <button onclick="saveNote()">Guardar Nota</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Configuración de PIN de Seguridad -->
+<div class="modal-backdrop" id="pinConfigModalBackdrop">
+  <div class="modal">
+    <h3>🛡️ Seguridad y PIN de Acceso</h3>
+    <p style="font-size: 0.85rem; color: var(--subtext); margin-bottom: 16px;">Configura un PIN o contraseña para proteger tu dashboard al abrir la página. Si lo dejas en blanco, estará desactivado.</p>
+    <div class="form-grid" style="grid-template-columns: 1fr;">
+      <input type="password" id="configPinInput" placeholder="Introduce nuevo PIN o contraseña" maxlength="12">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closePinConfigModal()">Cancelar</button>
+      <button onclick="savePinConfig()">Guardar PIN</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Exportación Cifrada -->
+<div class="modal-backdrop" id="encryptedExportModalBackdrop">
+  <div class="modal">
+    <h3>💾 Guardar Archivo Cifrado</h3>
+    <p style="font-size: 0.85rem; color: var(--subtext); margin-bottom: 16px;">Introduce una contraseña para cifrar tu archivo JSON de respaldo. Nadie podrá leerlo sin esta contraseña.</p>
+    <div class="form-grid" style="grid-template-columns: 1fr;">
+      <input type="password" id="exportPasswordInput" placeholder="Contraseña de cifrado">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeEncryptedExportModal()">Cancelar</button>
+      <button onclick="confirmEncryptedExport()">Exportar Cifrado</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Desbloquear Archivo Cifrado -->
+<div class="modal-backdrop" id="decryptPasswordModalBackdrop">
+  <div class="modal">
+    <h3>🔒 Archivo Cifrado</h3>
+    <p style="font-size: 0.85rem; color: var(--subtext); margin-bottom: 16px;">Este archivo está cifrado. Introduce la contraseña para descifrarlo.</p>
+    <div class="form-grid" style="grid-template-columns: 1fr;">
+      <input type="password" id="decryptPasswordInput" placeholder="Contraseña" onkeypress="if(event.key === 'Enter') confirmDecryptPassword()">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="cancelDecryptPassword()">Cancelar</button>
+      <button onclick="confirmDecryptPassword()">Descifrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Aviso de Movimiento Duplicado -->
+<div class="modal-backdrop" id="duplicateWarningModalBackdrop">
+  <div class="modal">
+    <h3>⚠️ Posible duplicado</h3>
+    <p id="duplicateWarningText" style="font-size: 0.9rem; margin-bottom: 16px;"></p>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="cancelAddDuplicateMovement()">Cancelar</button>
+      <button class="btn-accent" onclick="confirmAddDuplicateMovement()">Añadir igualmente</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Contacto (Nuevo o Edición) -->
+<div class="modal-backdrop" id="contactModalBackdrop">
+  <div class="modal">
+    <h3 id="contactModalTitle">Nuevo Contacto</h3>
+    <input type="hidden" id="contactEditId">
+    <div class="form-grid" style="grid-template-columns: 1fr;">
+      <input type="text" id="contactNameInput" placeholder="Nombre completo">
+      <input type="text" id="contactAvatarInput" placeholder="URL de foto de perfil (opcional; si no, se usan iniciales)">
+
+      <div class="pass-option-row" style="background: rgba(0,0,0,0.02); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);">
+        <span>⭐ Marcar como Favorito / VIP</span>
+        <input type="checkbox" id="contactVipInput" style="width: 18px; height: 18px; cursor: pointer;">
+      </div>
+
+      <div>
+        <label style="display:block; font-size: 0.75rem; font-weight: 600; color: var(--subtext); margin-bottom: 4px;">Teléfonos:</label>
+        <div id="modalPhonesContainer" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;"></div>
+        <button type="button" onclick="addPhoneRowInModal()" class="btn-secondary" style="font-size: 0.75rem; padding: 4px 8px;">+ Añadir Teléfono</button>
+      </div>
+      <div>
+        <label style="display:block; font-size: 0.75rem; font-weight: 600; color: var(--subtext); margin-bottom: 4px;">Correos electrónicos:</label>
+        <div id="modalEmailsContainer" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;"></div>
+        <button type="button" onclick="addEmailRowInModal()" class="btn-secondary" style="font-size: 0.75rem; padding: 4px 8px;">+ Añadir Correo</button>
+      </div>
+      <div>
+        <label style="display:block; font-size: 0.75rem; font-weight: 600; color: var(--subtext); margin-bottom: 4px;">Redes sociales:</label>
+        <div id="modalSocialsContainer" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;"></div>
+        <button type="button" onclick="addSocialRowInModal()" class="btn-secondary" style="font-size: 0.75rem; padding: 4px 8px;">+ Añadir Red Social</button>
+      </div>
+
+      <input type="text" id="contactNoteInput" placeholder="Nota o dirección (opcional)">
+      <select id="contactGroupInput">
+        <option value="">Sin grupo</option>
+        <option value="familia">👨‍👩‍👧 Familia</option>
+        <option value="amigos">🧑‍🤝‍🧑 Amigos</option>
+        <option value="trabajo">💼 Trabajo</option>
+        <option value="otro">📌 Otro</option>
+      </select>
+      <input type="text" id="contactTagsInput" placeholder="Etiquetas (ej. Proveedor, Doctor, Club de Lectura)">
+      <div>
+        <label style="display:block; font-size: 0.75rem; font-weight: 600; color: var(--subtext); margin-bottom: 4px;">Fecha de cumpleaños (opcional, crea el evento automáticamente):</label>
+        <input type="date" id="contactBirthdayInput">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeContactModal()">Cancelar</button>
+      <button onclick="saveContact()">Guardar Contacto</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ficha completa del contacto (se abre al pulsar su tarjeta) -->
+<div class="modal-backdrop" id="contactDetailModalBackdrop">
+  <div class="modal">
+    <div id="contactDetailBody"></div>
+    <div class="modal-actions" style="justify-content: space-between; margin-top: 18px;">
+      <button class="btn-danger" onclick="deleteContactFromDetail()">Eliminar</button>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn-secondary hide-on-readonly" onclick="editContactFromDetail()">✏️ Editar</button>
+        <button class="btn-secondary" onclick="closeContactDetail()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Reseña Multimedia -->
+<div class="modal-backdrop" id="mediaModalBackdrop">
+  <div class="modal">
+    <h3 id="mediaModalTitle">Nueva Reseña Multimedia</h3>
+    <input type="hidden" id="mediaEditId">
+    <div class="form-grid" style="grid-template-columns: 1fr;">
+      <select id="mediaCategoryInput" onchange="updateMediaSeasonsSection(); updateMediaDateFieldsSection();">
+        <option value="animes">Anime</option>
+        <option value="peliculas_anime">Película Anime</option>
+        <option value="peliculas">Película (Live Action / Real)</option>
+        <option value="peliculas_animadas">Película Animada</option>
+        <option value="series">Serie (Live Action / Real)</option>
+        <option value="series_animadas">Serie Animada</option>
+        <option value="libros">📚 Libro</option>
+        <option value="manga">📖 Manga</option>
+      </select>
+      <input type="text" id="mediaTitleInput" placeholder="Título (ej. Shingeki no Kyojin, Interstellar...)">
+      <input type="text" id="mediaPosterInput" placeholder="URL de la portada/póster (opcional)">
+
+      <div class="form-grid">
+        <div>
+          <label style="display:block; font-size: 0.75rem; font-weight: 600; color: var(--subtext); margin-bottom: 2px;">Valoración (1-10):</label>
+          <input type="number" id="mediaRatingInput" min="1" max="10" value="10" style="width: 100%; text-align: center; font-weight: bold;">
+        </div>
+        <div>
+          <label style="display:block; font-size: 0.75rem; font-weight: 600; color: var(--subtext); margin-bottom: 2px;">Estado:</label>
+          <select id="mediaStatusInput" style="width: 100%;">
+            <option value="siguiendo">⏳ Siguiendo</option>
+            <option value="visto">👁️ Visto</option>
+            <option value="favoritos">⭐ Favoritos</option>
+            <option value="pendientes">📌 Pendientes</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label style="display:block; font-size: 0.75rem; font-weight: 600; color: var(--subtext); margin-bottom: 2px;">Año de estreno/publicación:</label>
+          <input type="number" id="mediaYearInput" placeholder="ej. 2013" style="width: 100%;">
+        </div>
+        <div>
+          <label style="display:block; font-size: 0.75rem; font-weight: 600; color: var(--subtext); margin-bottom: 2px;">Nº de re-visiones:</label>
+          <input type="number" id="mediaRewatchInput" min="0" value="0" style="width: 100%;">
+        </div>
+      </div>
+
+      <div>
+        <label style="display:block; font-size: 0.75rem; font-weight: 600; color: var(--subtext); margin-bottom: 2px;">Etiquetas / Géneros (separados por coma):</label>
+        <input type="text" id="mediaTagsInput" placeholder="ej. Ciencia Ficción, Terror, Favoritos de la infancia">
+      </div>
+
+      <div class="form-grid" id="mediaDateRangeBox">
+        <div>
+          <label style="display:block; font-size: 0.75rem; font-weight: 600; color: var(--subtext); margin-bottom: 2px;">Fecha de inicio:</label>
+          <input type="date" id="mediaDateStartInput" style="width: 100%;">
+        </div>
+        <div>
+          <label style="display:block; font-size: 0.75rem; font-weight: 600; color: var(--subtext); margin-bottom: 2px;">Fecha de finalización:</label>
+          <input type="date" id="mediaDateEndInput" style="width: 100%;">
+        </div>
+      </div>
+      <div id="mediaDateSingleBox" style="display:none;">
+        <label style="display:block; font-size: 0.75rem; font-weight: 600; color: var(--subtext); margin-bottom: 2px;">Fecha de visionado:</label>
+        <input type="date" id="mediaDateSingleInput" style="width: 100%; margin-bottom: 8px;">
+        <label style="display:flex; align-items:center; gap:6px; font-size: 0.8rem; font-weight: 600; color: var(--subtext);">
+          <input type="checkbox" id="mediaSeenInCinemaInput">
+          🎦 Vista en el cine
+        </label>
+      </div>
+
+      <div id="mediaSeasonsBox" style="background: rgba(0,0,0,0.02); border: 1px solid var(--border); padding: 10px; border-radius: 8px;">
+        <label id="mediaSeasonsLabel" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px;">Temporadas y Capítulos Vistos:</label>
+        <div id="modalSeasonsContainer" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;"></div>
+        <button type="button" id="mediaAddSeasonBtn" onclick="addSeasonRowInModal()" class="btn-secondary" style="font-size: 0.75rem; padding: 4px 8px;">+ Añadir Fila</button>
+      </div>
+
+      <div>
+        <label style="display:block; font-size: 0.75rem; font-weight: 600; color: var(--subtext); margin-bottom: 2px;">Análisis / Crítica personal (admite **negrita** y *cursiva*):</label>
+        <textarea id="mediaReviewInput" placeholder="Escribe tu reseña, opinión, pros y contras..." rows="4"></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeMediaModal()">Cancelar</button>
+      <button onclick="saveMediaReview()">Guardar Reseña</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pie de página con Copyright -->
+<footer class="copyright">
+  &copy; 2026 Dashboard Personal. Todos los derechos reservados.
+</footer>
+
+<!-- Modal Simulador de Gastos Hormiga -->
+<div class="modal-backdrop" id="antModalBackdrop">
+  <div class="modal">
+    <h3>🐜 Simulador de Gastos Hormiga</h3>
+    <p style="font-size: 0.85rem; color: var(--subtext); margin-bottom: 16px;">
+      Descubre el impacto real que tienen esos pequeños caprichos diarios (como un café, un snack o un refresco) a lo largo del tiempo.
+    </p>
+
+    <div class="form-grid">
+      <div style="grid-column: span 2;">
+        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: var(--subtext);">Gasto diario estimado (€):</label>
+        <input type="number" id="antDailyInput" value="2.00" step="0.1" min="0.1" oninput="calculateAntExpenses()" style="width: 100%;">
+      </div>
+    </div>
+
+    <div style="background: rgba(79, 70, 229, 0.05); border: 1px solid var(--border); padding: 16px; border-radius: 8px; margin-bottom: 16px;">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.9rem;">
+        <span style="color: var(--subtext);">Gasto mensual (apx. 30 días):</span>
+        <strong id="antMonthlyResult" class="text-expense">60.00 €</strong>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.9rem;">
+        <span style="color: var(--subtext);">Gasto anual (365 días):</span>
+        <strong id="antYearlyResult" class="text-expense">730.00 €</strong>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 0.95rem; border-top: 1px dashed var(--border); padding-top: 8px;">
+        <span>En 5 años acumularías:</span>
+        <strong id="antFiveYearsResult" class="text-danger" style="font-size: 1.1rem;">3,650.00 €</strong>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeAntSimulatorModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Movimientos del Día con Divisas Avanzadas -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <h3 id="modalDateTitle">Movimientos del día</h3>
+    
+    <div class="template-shortcut-bar">
+      <select id="dayTemplateSelect">
+        <option value="">Cargando plantillas...</option>
+      </select>
+      <button onclick="applySelectedTemplate()" class="btn-accent">⚡ Aplicar Plantilla</button>
+    </div>
+
+    <div class="currency-converter-bar">
+      <span style="font-size: 0.8rem; font-weight: 600;">💱 Divisas:</span>
+      <input type="number" id="foreignAmount" placeholder="Cant." step="0.01">
+      <select id="foreignCurrency">
+        <option value="1.08">USD ($)</option>
+        <option value="0.85">GBP (£)</option>
+        <option value="160">JPY (¥)</option>
+        <option value="1.47">CAD ($)</option>
+      </select>
+      <button type="button" onclick="convertCurrency()" class="btn-secondary" style="padding: 4px 8px;">⇒ €</button>
+    </div>
+
+    <div class="form-grid">
+      <select id="typeInput">
+        <option value="expense">Gasto</option>
+        <option value="income">Ingreso</option>
+      </select>
+      <select id="categoryInput"></select>
+    </div>
+    <div class="form-grid">
+      <input type="text" id="descInput" placeholder="Concepto (ej. Compra semanal)">
+      <input type="number" id="amountInput" placeholder="Importe €" step="0.01">
+    </div>
+    <div class="form-grid">
+      <input type="text" id="noteInput" placeholder="Nota opcional">
+      <input type="text" id="tagsInput" placeholder="Etiquetas (ej. #vacaciones #suscripcion)">
+    </div>
+    <div class="form-grid">
+      <div style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; grid-column: span 2;">
+        <label for="ticketFileInput" style="cursor: pointer; background: rgba(0,0,0,0.05); padding: 8px; border-radius: 6px; border: 1px solid var(--border); width: 100%; text-align: center;" id="ticketLabelFile">
+          📎 Adjuntar ticket
+        </label>
+        <input type="file" id="ticketFileInput" accept="image/*" style="display: none;" onchange="handleTicketUpload(event)">
+      </div>
+    </div>
+    <div style="margin-bottom: 12px; text-align: right;">
+      <button onclick="addMovement()" class="hide-on-readonly">Añadir Movimiento</button>
+    </div>
+
+    <div class="movement-list" id="movementList"></div>
+
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Categorías Personalizadas -->
+<div class="modal-backdrop" id="categoriesModalBackdrop">
+  <div class="modal">
+    <h3>⚙️ Personalizar Categorías</h3>
+    <div class="form-grid">
+      <input type="text" id="newCatInput" placeholder="Nueva categoría">
+      <button onclick="addCategory()" class="hide-on-readonly">Añadir</button>
+    </div>
+
+    <div class="movement-list" id="categoriesList"></div>
+
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="resetCategories()">Restablecer</button>
+      <button class="btn-secondary" onclick="closeCategoriesModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Presupuestos por Categoría -->
+<div class="modal-backdrop" id="budgetsModalBackdrop">
+  <div class="modal">
+    <h3>🎯 Presupuestos Mensuales por Categoría</h3>
+    <p style="font-size: 0.85rem; color: var(--subtext); margin-bottom: 12px;">Define un límite de gasto mensual por categoría. Déjalo vacío o en 0 para no controlar esa categoría.</p>
+    <div id="budgetsConfigList"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeBudgetsModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Gestor de Plantillas -->
+<div class="modal-backdrop" id="templatesModalBackdrop">
+  <div class="modal">
+    <h3>🔄 Mis Plantillas</h3>
+    <p style="font-size: 0.85rem; color: var(--subtext); margin-bottom: 12px;">Crea gastos o ingresos habituales para poder añadirlos rápido cualquier día.</p>
+    
+    <div class="form-grid">
+      <select id="tplType">
+        <option value="expense">Gasto</option>
+        <option value="income">Ingreso</option>
+      </select>
+      <select id="tplCategory"></select>
+    </div>
+    <div class="form-grid">
+      <input type="text" id="tplDesc" placeholder="Concepto (ej. Cafetería)">
+      <input type="number" id="tplAmount" placeholder="€" step="0.01">
+    </div>
+    <div style="display:flex; gap:10px; align-items:center; margin-bottom: 12px;">
+      <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem;">
+        <input type="checkbox" id="tplRecurring" onchange="document.getElementById('tplRecurrentDayWrap').style.display = this.checked ? 'block' : 'none';">
+        🔁 Repetir automáticamente cada mes
+      </label>
+      <div id="tplRecurrentDayWrap" style="display:none;">
+        <input type="number" id="tplRecurrentDay" min="1" max="28" value="1" style="width:70px;" title="Día del mes">
+        <span style="font-size:0.8rem; color:var(--subtext);">día del mes</span>
+      </div>
+    </div>
+    <div style="margin-bottom: 12px; text-align: right;">
+      <button onclick="addTemplate()" class="hide-on-readonly">Guardar Plantilla</button>
+    </div>
+
+    <hr style="margin: 16px 0; border: none; border-top: 1px solid var(--border);">
+
+    <div class="movement-list" id="templatesList"></div>
+
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeTemplatesModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+

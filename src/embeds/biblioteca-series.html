@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi biblioteca de series</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light dark;--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a64;--bd:#e2e0d8;--ac:#2f7d32;--acbg:#dff0d6;--wn:#b45309}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--card:#222220;--tx:#eeede8;--mut:#a09f97;--bd:#363632;--ac:#7bc67e;--acbg:#27402a;--wn:#f0a35c}}
+:root[data-theme="dark"]{--bg:#171716;--card:#222220;--tx:#eeede8;--mut:#a09f97;--bd:#363632;--ac:#7bc67e;--acbg:#27402a;--wn:#f0a35c}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;max-width:920px;margin:0 auto;padding:16px}
+h1{font-size:24px;margin:4px 0}h2{margin:12px 0 4px}h3{margin:0;font-size:16px}
+.mut{color:var(--mut)}p{margin:4px 0}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:7px 10px}
+button{cursor:pointer}button:hover{border-color:var(--ac)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.bar input{flex:1;min-width:160px}
+section{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:8px 0;display:grid;gap:8px}
+textarea{width:100%;min-height:110px}
+#app{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}
+#app.d{display:block}
+.card{text-align:left;padding:12px;display:grid;gap:6px;border-radius:12px}
+.tags i{font-style:normal;font-size:12px;border:1px solid var(--bd);border-radius:20px;padding:1px 8px;margin-right:4px;color:var(--mut)}
+.pb{height:8px;background:var(--bd);border-radius:8px;overflow:hidden}.pb div{height:100%;background:var(--ac)}
+.ok{color:var(--ac);font-weight:600}.wn{color:var(--wn);font-weight:600}
+.gh{display:flex;justify-content:space-between;align-items:center;margin:18px 0 8px;gap:8px}
+.eps{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.ep{text-align:left;display:flex;gap:8px;padding:6px 8px;border-radius:8px}
+.ep span{width:18px;flex:none;color:var(--ac);font-weight:700}
+.ep.on{background:var(--acbg);border-color:var(--ac)}
+.card.img{padding:0;overflow:hidden;gap:0}.ci{padding:10px;display:grid;gap:6px}
+.cv{aspect-ratio:2/3;background:var(--bd);display:grid;place-items:center;text-align:center;font-weight:700;overflow:hidden}
+.cv img{width:100%;height:100%;object-fit:cover;display:block}.nm{padding:8px}
+.hd{display:flex;gap:14px;margin:12px 0;align-items:flex-start}.cv.sm{width:90px;flex:none;font-size:12px;border-radius:8px}
+.add{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.add input{flex:1;min-width:150px}
+.fb{cursor:pointer;border:1px solid var(--bd);border-radius:8px;padding:7px 10px;background:var(--card)}
+
+.dng{color:#dc2626;border-color:#dc2626}.dng:hover{background:#dc2626;color:#fff}
+.epw{position:relative;display:flex}.epw .ep{flex:1;padding-right:34px}
+.xd{position:absolute;right:5px;top:50%;transform:translateY(-50%);padding:2px 8px;line-height:1.2;color:#dc2626;border-color:transparent;background:transparent}
+.xd:hover{background:#dc2626;color:#fff}
+.undo{margin-left:8px}
+</style></head><body>
+<h1>Mi biblioteca</h1>
+<p id="stats" class="mut"></p>
+<div class="bar">
+<input id="q" type="search" placeholder="Buscar serie…">
+<select id="f"><option value="all">Todas</option><option value="inc">Incompletas</option><option value="com">Completas</option></select>
+<select id="o"><option value="name">Por nombre</option><option value="prog">Menos progreso primero</option></select>
+<button id="bAdd">+ Serie</button><button id="bData">Datos</button>
+</div>
+<p id="msg" class="mut"></p>
+<section id="add" hidden>
+<b>Añadir serie</b>
+<input id="an" placeholder="Nombre de la serie">
+<input id="at" placeholder="Etiquetas separadas por comas (opcional)">
+<div class="add" style="margin:0"><input id="au" placeholder="URL de la imagen (opcional)"><label class="fb">Subir imagen<input type="file" accept="image/*" id="ai" hidden></label></div>
+<textarea id="ac" placeholder="Un capítulo por línea. Una línea que empiece por # crea una temporada nueva:&#10;# Temporada 1&#10;1_Primer capítulo&#10;2_Segundo capítulo"></textarea>
+<div><button id="addGo">Añadir a la biblioteca</button></div>
+</section>
+<section id="data" hidden>
+<b>Copia de seguridad</b>
+<span class="mut">Tus marcas se guardan en este navegador. Genera una copia, guárdala donde quieras y vuelve a cargarla cuando la necesites.</span>
+<textarea id="dt" placeholder="Aquí aparece la copia o pegas una para cargarla"></textarea>
+<div class="bar" style="margin:0"><button id="dBk">Generar copia</button><button id="dLd">Cargar desde el texto</button><button id="dRs">Restaurar ejemplo</button></div>
+</section>
+<main id="app"></main>
+<script>
+const SEED=[{"n":"El Diario de la Boticaria","t":["Anime","VD"],"g":[{"n":"Temporada 1","e":[[1,"Maomao",1],[2,"La boticaria distante",1],[3,"La inquietante cuestión del espíritu",1],[4,"La amenaza",1],[5,"Operaciones encubiertas",1],[6,"La fiesta del jardín",1],[7,"Vuelta a casa",1],[8,"Tallos de trigo",1],[9,"¿Suicidio o asesinato?",1],[10,"Miel",1],[11,"De dos a uno",1],[12,"El eunuco y la cortesana",1],[13,"Trabajando en el palacio exterior",1],[14,"La nueva concubina pura",1],[15,"Pescado crudo",1],[16,"Plomo",1],[17,"Un paseo por la ciudad",1],[18,"Lakan",1],[19,"¿Son solo coincidencias?",1],[20,"Estramonio",1],[21,"Al rescate",1],[22,"Rosas azules",1],[23,"Bálsamo y acederilla",1],[24,"Jinshi y Maomao",1]]},{"n":"Temporada 2","e":[[1,"Maomao y Maomao",1],[2,"Caravana",1],[3,"Hongos saprófitos",1],[4,"Espejo",1],[5,"Hada de la luna",1],[6,"Tercera vez en el pabellón de cristal",1],[7,"El templo de la elección",1],[8,"La emperatriz viuda",1],[9,"El anterior emperador",1],[10,"Una historia de fantasmas",1],[11,"La cacería",1],[12,"Ka Zuigetsu",1],[13,"Los baños",1],[14,"El fantasma bailarín",1],[15,"Hielo",1],[16,"Resentimiento acumulado",1],[17,"La aldea del zorro",1],[18,"Alquequenje",1],[19,"Festival",1],[20,"La fortaleza",1],[21,"El hoyo",1],[22,"La Guardia Real",1],[23,"El clan Shi",1],[24,"Nuevo Inicio",1]]}]},{"n":"Shingeki no Kyojin","t":["Anime","VD"],"g":[{"n":"Temporada 1","e":[[1,"A ti, dentro de 2000 años. La caída de Shiganshina (Parte 1)",1],[2,"Aquel día. La caída de Shiganshina (Parte 2)",1],[3,"Una tenue luz en la desesperación. La restauración de la humanidad (Parte 1)",1],[4,"La noche de la desbandada. La restauración de la humanidad (Parte 2)",1],[5,"La primera batalla. La defensa de Trost (Parte 1)",1],[6,"El mundo que ella vio. La defensa de Trost (Parte 2)",1],[7,"Una espada diminuta. La defensa de Trost (Parte 3)",1],[8,"Se escucha un latido. La defensa de Trost (Parte 4)",1],[9,"El paradero del brazo izquierdo. La defensa de Trost (Parte 5)",1],[10,"Respuesta. La defensa de Trost (Parte 6)",1],[11,"Ídolo. La defensa de Trost (Parte 7)",1],[12,"Herida. La defensa de Trost (Parte 8)",1],[13,"Deseos primarios. La defensa de Trost (Parte 9)",1],[14,"No puedo mirarle a los ojos. Preludio a la contraofensiva (Parte 1)",1],[15,"Escuadrón de operaciones especiales. Preludio a la contraofensiva (Parte 2)",1],[16,"Lo que debería hacerse. Preludio a la contraofensiva (Parte 3)",1],[17,"Titán hembra. 57ª expedición más allá de los muros (Parte 1)",1],[18,"El bosque de los árboles gigantes. 57ª expedición más allá de los muros (Parte 2)",1],[19,"Mordisco. 57ª expedición más allá de los muros (Parte 3)",1],[20,"Erwin Smith. 57ª expedición más allá de los muros (Parte 4)",1],[21,"Golpe aplastante. 57ª Expedición más allá de los muros (Parte 5)",1],[22,"La derrota. 57ª Expedición más allá de los muros (Parte 6)",1],[23,"Sonrisa. Asalto en el Distrito Stohess (Parte 1)",1],[24,"Misericordia. Asalto en el Distrito Stohess, (Parte 2)",1],[25,"El muro. Asalto en el Distrito Stohess (Parte 3)",1]]},{"n":"Temporada 2","e":[[1,"El titán bestia",1],[2,"He vuelto a casa",1],[3,"Hacia el sudoeste",1],[4,"Soldado",1],[5,"Historia",1],[6,"Guerrero",1],[7,"Golpea, derriba, atrapa",1],[8,"Los perseguidores",1],[9,"Apertura",1],[10,"Niños",1],[11,"El ataque",1],[12,"El grito",1]]},{"n":"Temporada 3","e":[[1,"Señales de humo",1],[2,"Dolor",1],[3,"Relatos del pasado",1],[4,"Confianza",1],[5,"Respuesta",1],[6,"Pecado",1],[7,"Deseo",1],[8,"La muralla exterior de Orvud",1],[9,"La reina de la muralla",1],[10,"Amigos",1],[11,"Espectador",1],[12,"La noche de la operación de reconquista",1],[13,"La ciudad donde empezó todo",1],[14,"Lanzas relámpago",1],[15,"Descenso",1],[16,"Partido perfecto",1],[17,"Héroe",1],[18,"Sol de medianoche",1],[19,"Sótano",1],[20,"Ese día",1],[21,"Ataque a los titanes",1],[22,"Al otro lado de las murallas",1]]},{"n":"Temporada 4","e":[[1,"El otro lado del mar",1],[2,"Tren de media noche",1],[3,"La puerta de la esperanza",1],[4,"Mano a Mano",1],[5,"Declaracion de Guerra",1],[6,"El Titán Martillo de Guerra",1],[7,"Asalto",1],[8,"La bala del asesino",1],[9,"Voluntarios",1],[10,"Argumentos sólidos",1],[11,"Farsante",1],[12,"Guías",1],[13,"Los hijos del bosque",1],[14,"Violencia",1],[15,"La única salvación",1],[16,"El cielo y la tierra",1],[17,"El juicio",1],[18,"Ataque sorpresa",1],[19,"Hermanos",1],[20,"Recuerdos del futuro",1],[21,"De ti, hace 2000 años",1],[22,"Romper el hielo",1],[23,"Crepusculo",1],[24,"Dignidad",1],[25,"La noche del fin",1],[26,"Traidores",1],[27,"Retrospectiva",1],[28,"El amanecer de la humanidad",1],[29,"El Retumbar",1],[30,"Batalla entre Cielo y Tierra",1]]},{"n":"OVA","e":[[1,"El diario de Ilse",0],[2,"Un visitante inesperado",0],[3,"Contratiempo",0]]},{"n":"Kuinaki Sentaku (OVA)","e":[[1,"Sin arrepentimientos (Parte 1)",1],[2,"Sin arrepentimientos (Parte 2)",1]]},{"n":"Lost Girls (OVA)","e":[[1,"Muro Sina, adiós (Parte 1)",1],[2,"Muro Sina, adiós (Parte 2)",1],[3,"Muro Sina, adiós (Parte 3)",1]]}]}];
+let S=null;
+try{S=JSON.parse(localStorage.getItem('bib1'))}catch(e){}
+// El ejemplo solo se carga la primera vez (o si lo guardado no es válido). Una biblioteca vacía es válida:
+// si borras todas tus series, las de ejemplo no deben volver a aparecer.
+if(!Array.isArray(S))S=JSON.parse(JSON.stringify(SEED));
+const save=()=>{try{localStorage.setItem('bib1',JSON.stringify(S))}catch(e){say('No se pudo guardar: el navegador no tiene espacio.')}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const say=m=>$('#msg').textContent=m;
+const sayUndo=m=>{$('#msg').innerHTML=esc(m)+' <button class="undo" data-u="1">Deshacer</button>'};
+const tot=s=>s.g.reduce((a,g)=>a+g.e.length,0);
+const got=s=>s.g.reduce((a,g)=>a+g.e.filter(x=>x[2]).length,0);
+let view=null,q='',flt='all',srt='name',om=false,em=false,undo=null;
+const pr=s=>tot(s)?got(s)/tot(s):0;
+const cover=s=>s.i?`<img src="${esc(s.i)}" alt="${esc(s.n)}">`:`<span class="nm">${esc(s.n)}</span>`;
+document.addEventListener('error',e=>{if(e.target.tagName=='IMG')e.target.replaceWith(Object.assign(document.createElement('span'),{className:'nm',textContent:e.target.alt}))},true);
+function eps(txt){const e=[];txt.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{const m=l.match(/^(\d+)_(.*)$/);e.push(m?[+m[1],m[2],0]:[e.length+1,l,0])});return e}
+function groups(txt){const g=[];let c=null,b=[];const fl=()=>{if(c)c.e=eps(b.join('\n'));b=[]};
+txt.split('\n').forEach(l=>{const x=l.trim();if(x[0]=='#'){fl();c={n:x.replace(/^#+\s*/,''),e:[]};g.push(c)}else{if(!c&&x){c={n:'Temporada 1',e:[]};g.push(c)}b.push(l)}});fl();return g}
+const pic=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,300/im.width),c=document.createElement('canvas'),x=c.getContext('2d');c.width=im.width*k;c.height=im.height*k;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.8))};im.onerror=no;im.src=r.result};r.onerror=no;r.readAsDataURL(f)});
+function card(s,i){const a=got(s),b=tot(s),p=b?Math.round(a*100/b):0;
+return `<button class="card img" data-a="open" data-i="${i}" title="${esc(s.n)}"><div class="cv">${cover(s)}</div><div class="ci"><div class="pb"><div style="width:${p}%"></div></div><span class="mut">${a}/${b} · ${a==b?'<span class="ok">Completa ✓</span>':'<span class="wn">faltan '+(b-a)+'</span>'}</span></div></button>`}
+function list(){const k=q.toLowerCase();
+let r=S.map((s,i)=>[s,i]).filter(([s])=>(s.n+' '+(s.t||[]).join(' ')).toLowerCase().includes(k));
+if(flt=='inc')r=r.filter(([s])=>got(s)<tot(s));
+if(flt=='com')r=r.filter(([s])=>tot(s)>0&&got(s)==tot(s));
+r.sort(srt=='name'?(a,b)=>a[0].n.localeCompare(b[0].n):(a,b)=>pr(a[0])-pr(b[0]));
+return r.length?r.map(([s,i])=>card(s,i)).join(''):(S.length?'<p class="mut">No hay series con ese filtro.</p>':'<p class="mut">Aún no tienes ninguna serie. Añade la primera con el formulario de abajo.</p>')}
+function detail(s){
+let h=`<button data-a="back">← Volver a la biblioteca</button><div class="hd"><div class="cv sm">${cover(s)}</div><div><h2>${esc(s.n)}</h2><div class="add"><input id="iu" placeholder="URL de la imagen" value="${s.i&&!s.i.startsWith('data:')?esc(s.i):''}"><button data-a="iu">Usar URL</button><label class="fb">Subir imagen<input type="file" accept="image/*" id="if" hidden></label></div></div></div><label class="mut"><input type="checkbox" data-a="om" ${om?'checked':''}> Solo faltantes</label> <label class="mut"><input type="checkbox" data-a="em" ${em?'checked':''}> Modo edición (borrar)</label>${em?`<p class="wn">Modo edición: la ✕ borra un capítulo; «Eliminar temporada» y «Eliminar serie» borran de golpe.</p><div class="add"><button class="dng" data-a="dser">🗑 Eliminar serie</button></div>`:''}`;
+s.g.forEach((g,gi)=>{const a=g.e.filter(x=>x[2]).length;
+h+=`<div class="gh"><h3>${esc(g.n)} <span class="mut">${a}/${g.e.length}</span></h3><span style="display:flex;gap:6px;flex-wrap:wrap">${g.e.length?`<button data-a="all" data-g="${gi}">${a==g.e.length?'Desmarcar todo':'Marcar todo'}</button>`:''}${em?`<button class="dng" data-a="dgr" data-g="${gi}">🗑 Eliminar temporada</button>`:''}</span></div><div class="eps">`;
+g.e.forEach((x,k)=>{if(om&&x[2])return;const b=`<button class="ep${x[2]?' on':''}" data-a="tg" data-g="${gi}" data-k="${k}"><span>${x[2]?'✓':''}</span><div><b>${esc(x[0])}</b> ${esc(x[1])}</div></button>`;h+=em?`<div class="epw">${b}<button class="xd" data-a="dep" data-g="${gi}" data-k="${k}" title="Eliminar capítulo" aria-label="Eliminar capítulo">✕</button></div>`:b});
+h+=`</div><div class="add"><input id="nc${gi}" placeholder="Nuevo capítulo, ej. 26_Título"><button data-a="nc" data-g="${gi}">+ Capítulo</button></div>`});
+return h+`<div class="gh"><h3>Añadir temporada</h3></div><div class="add"><input id="ns" placeholder="Nombre, ej. Temporada 5 u OVA"></div><textarea id="nsc" placeholder="Capítulos de esa temporada, uno por línea (opcional)"></textarea><div class="add"><button data-a="ns">+ Temporada</button></div>`}
+function render(){
+if(view!==null&&!S[view])view=null;
+const a=S.reduce((x,s)=>x+got(s),0),b=S.reduce((x,s)=>x+tot(s),0);
+$('#stats').textContent=S.length+' series · '+a+' de '+b+' capítulos';
+$('.bar').hidden=view!==null;
+const ap=$('#app');ap.className=view===null?'':'d';
+ap.innerHTML=view===null?list():detail(S[view])}
+$('#msg').addEventListener('click',e=>{if(!e.target.closest('[data-u]')||!undo)return;const u=undo,gr=S[u.s]&&S[u.s].g[u.g];undo=null;if(gr){gr.e.splice(Math.min(u.k,gr.e.length),0,u.x);save();say('Capítulo restaurado.');render()}});
+$('#app').addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.dataset.a=='om'||t.dataset.a=='em')return;
+const a=t.dataset.a,s=S[view];
+if(a=='open'){view=+t.dataset.i;em=false;undo=null;say('')}
+else if(a=='back'){view=null;em=false;undo=null;say('')}
+else if(a=='tg'){const x=s.g[+t.dataset.g].e[+t.dataset.k];x[2]=x[2]?0:1;save()}
+else if(a=='iu'){s.i=$('#iu').value.trim();save()}
+else if(a=='nc'){const g=s.g[+t.dataset.g],v=$('#nc'+t.dataset.g).value.trim(),m=v.match(/^(\d+)_(.*)$/),n=m?+m[1]:Math.max(0,...g.e.map(x=>+x[0]||0))+1;g.e.push([n,m?m[2]:(v||'Capítulo '+n),0]);save()}
+else if(a=='ns'){s.g.push({n:$('#ns').value.trim()||'Temporada '+(s.g.length+1),e:eps($('#nsc').value)});save()}
+else if(a=='all'){const g=s.g[+t.dataset.g],v=g.e.every(x=>x[2])?0:1;g.e.forEach(x=>x[2]=v);save()}
+else if(a=='dep'){const gi=+t.dataset.g,k=+t.dataset.k,x=s.g[gi].e.splice(k,1)[0];undo={s:view,g:gi,k,x};save();sayUndo('Capítulo '+x[0]+(x[1]?' («'+x[1]+'»)':'')+' eliminado.')}
+else if(a=='dgr'){const gi=+t.dataset.g,g=s.g[gi],vistos=g.e.filter(x=>x[2]).length;
+if(!confirm('¿Eliminar «'+g.n+'» con '+g.e.length+' capítulos ('+vistos+' vistos)?\n\nNo se puede deshacer.'))return;
+s.g.splice(gi,1);undo=null;save();say('Temporada eliminada.')}
+else if(a=='dser'){if(!confirm('¿Eliminar la serie «'+s.n+'» entera ('+s.g.length+' temporadas, '+tot(s)+' capítulos)?\n\nNo se puede deshacer.'))return;
+S.splice(view,1);view=null;em=false;undo=null;save();say('Serie eliminada.')}
+render();if(a=='open'||a=='back')scrollTo(0,0)});
+$('#app').addEventListener('change',async e=>{const t=e.target;
+if(t.dataset.a=='om'){om=t.checked;render()}if(t.dataset.a=='em'){em=t.checked;render()}
+else if(t.id=='if'&&t.files[0]){try{S[view].i=await pic(t.files[0]);save();render()}catch(x){say('No pude leer esa imagen.')}}});
+$('#q').oninput=e=>{q=e.target.value;render()};
+$('#f').onchange=e=>{flt=e.target.value;render()};
+$('#o').onchange=e=>{srt=e.target.value;render()};
+$('#bAdd').onclick=()=>{$('#add').hidden=!$('#add').hidden;$('#data').hidden=true};
+$('#bData').onclick=()=>{$('#data').hidden=!$('#data').hidden;$('#add').hidden=true};
+$('#addGo').onclick=async()=>{const n=$('#an').value.trim();if(!n)return say('Ponle un nombre a la serie.');
+const g=groups($('#ac').value);if(!g.length)return say('Pega al menos un capítulo.');
+let i=$('#au').value.trim();const f=$('#ai').files[0];
+if(f){try{i=await pic(f)}catch(e){return say('No pude leer esa imagen.')}}
+S.push({n,i,t:$('#at').value.split(',').map(x=>x.trim()).filter(Boolean),g});save();
+['#an','#at','#ac','#au'].forEach(x=>$(x).value='');$('#ai').value='';$('#add').hidden=true;render();say('Serie añadida.')};
+$('#dBk').onclick=async()=>{const j=JSON.stringify(S);$('#dt').value=j;
+try{await navigator.clipboard.writeText(j);say('Copia generada y copiada al portapapeles.')}catch(e){say('Copia generada: selecciona el texto y cópialo.')}};
+$('#dLd').onclick=()=>{try{const d=JSON.parse($('#dt').value);
+if(!Array.isArray(d)||!d.length||!d.every(s=>s&&s.n&&Array.isArray(s.g)))throw 0;
+S=d;view=null;save();render();say('Biblioteca cargada: '+d.length+' series.')}catch(e){say('Ese texto no es una copia válida.')}};
+$('#dRs').onclick=()=>{S=JSON.parse(JSON.stringify(SEED));view=null;save();render();say('Ejemplo restaurado.')};
+render();
+</script></body></html>

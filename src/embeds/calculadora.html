@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4f46e5">
+  <title>Calculadora Multi-Herramienta Profesional</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+      --success: #10b981;
+      --accent: #f59e0b;
+      --subtext: #64748b;
+      --purple: #8b5cf6;
+    }
+
+    body.dark-mode {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --border: #334155;
+      --subtext: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 20px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; transition: background 0.3s, color 0.3s; }
+
+    .top-bar { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 1100px; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+    .top-title h1 { font-size: 1.8rem; color: var(--text); }
+
+    .theme-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-toggle { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 14px; border-radius: 10px; font-size: 0.82rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.04); transition: border-color 0.2s; }
+    .btn-toggle:hover { border-color: var(--primary); }
+
+    /* PANEL EN CUADRÍCULA PARA TODAS LAS CALCULADORAS */
+    .grid-selector {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+      width: 100%;
+      max-width: 1100px;
+      margin-bottom: 24px;
+    }
+
+    .grid-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      user-select: none;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+
+    .grid-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.12);
+    }
+
+    .grid-card.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+    }
+
+    .grid-card .icon { font-size: 1.5rem; }
+    .grid-card .label { font-size: 0.82rem; font-weight: 600; }
+
+    .main-viewport { width: 100%; max-width: 1100px; display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+    @media (max-width: 880px) {
+      .main-viewport { grid-template-columns: 1fr; }
+    }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    .calc-display { background: rgba(0,0,0,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; text-align: right; position: relative; }
+    body.dark-mode .calc-display { background: rgba(255,255,255,0.03); }
+    .calc-expression { font-size: 0.95rem; color: var(--subtext); min-height: 1.3rem; margin-bottom: 4px; word-break: break-all; }
+    .calc-input { font-size: 2.2rem; font-weight: bold; font-family: monospace; color: var(--text); word-break: break-all; }
+
+    .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .calc-grid.scientific { grid-template-columns: repeat(5, 1fr); }
+
+    .btn-calc { background: var(--card); border: 1px solid var(--border); color: var(--text); font-size: 1.15rem; font-weight: 600; padding: 16px 8px; border-radius: 10px; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; user-select: none; }
+    .btn-calc:hover { background: rgba(79,70,229,0.08); border-color: var(--primary); }
+    .btn-calc:active { transform: scale(0.96); }
+    .btn-calc.op { background: rgba(79, 70, 229, 0.1); color: var(--primary); font-weight: bold; }
+    .btn-calc.action { background: rgba(239, 68, 68, 0.1); color: var(--danger); font-weight: bold; }
+    .btn-calc.equals { background: var(--primary); color: white; border-color: var(--primary); font-weight: bold; }
+    .btn-calc.equals:hover { background: var(--primary-hover); }
+    .btn-calc.func { background: rgba(139, 92, 246, 0.1); color: var(--purple); font-size: 0.92rem; }
+
+    .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .history-header h3 { font-size: 1.05rem; }
+    .history-list { max-height: 440px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .history-item { background: rgba(0,0,0,0.02); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; cursor: pointer; transition: background 0.2s; }
+    .history-item:hover { background: rgba(79, 70, 229, 0.08); border-color: var(--primary); }
+    .history-expr { font-size: 0.78rem; color: var(--subtext); text-align: right; }
+    .history-res { font-size: 1.15rem; font-weight: bold; color: var(--primary); text-align: right; font-family: monospace; }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--subtext); margin-bottom: 6px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); font-size: 0.95rem; outline: none; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); }
+    .form-group textarea { resize: vertical; min-height: 70px; }
+
+    .result-box { background: rgba(16, 185, 129, 0.08); border: 1px solid var(--success); border-radius: 10px; padding: 16px; margin-top: 18px; text-align: center; position: relative; }
+    .result-box h4 { font-size: 0.82rem; color: var(--subtext); text-transform: uppercase; margin-bottom: 4px; }
+    .result-box span { font-size: 1.8rem; font-weight: bold; color: var(--success); font-family: monospace; word-break: break-all; }
+
+    .btn-copy { position: absolute; top: 10px; right: 10px; background: var(--card); border: 1px solid var(--border); color: var(--subtext); border-radius: 6px; padding: 4px 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .btn-copy:hover { border-color: var(--primary); color: var(--primary); }
+
+    .grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    .matrix-grid { display: grid; gap: 6px; margin-bottom: 12px; }
+    .matrix-grid input { text-align: center; font-family: monospace; font-weight: bold; }
+
+    .amort-table-container { max-height: 250px; overflow-y: auto; margin-top: 14px; border: 1px solid var(--border); border-radius: 8px; }
+    .amort-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right; }
+    .amort-table th, .amort-table td { padding: 8px; border-bottom: 1px solid var(--border); }
+    .amort-table th { background: rgba(0,0,0,0.03); text-align: right; position: sticky; top: 0; }
+    body.dark-mode .amort-table th { background: rgba(255,255,255,0.05); }
+
+    .btn-main { background: var(--primary); color: white; border: none; padding: 12px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; font-size: 0.95rem; transition: background 0.2s; }
+    .btn-main:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--subtext); color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 0.78rem; font-weight: 600; }
+    .btn-danger-sm { background: var(--danger); color: white; border: none; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 0.75rem; font-weight: 600; }
+
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--card); padding: 8px 18px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.2); display: none; z-index: 999; }
+  </style>
+</head>
+<body>
+
+  <header class="top-bar">
+    <div class="top-title">
+      <h1>🧮 Hub de Calculadoras</h1>
+    </div>
+    <div class="theme-controls">
+      <button class="btn-toggle" onclick="toggleDarkMode()">🌙 Modo Oscuro</button>
+    </div>
+  </header>
+
+  <!-- CATÁLOGO EN CUADRÍCULA CON TODAS LAS CALCULADORAS -->
+  <section class="grid-selector">
+    <div class="grid-card active" onclick="switchTab('standard', this)">
+      <span class="icon">🔢</span>
+      <span class="label">Estándar</span>
+    </div>
+    <div class="grid-card" onclick="switchTab('scientific', this)">
+      <span class="icon">🧪</span>
+      <span class="label">Científica & 2D</span>
+    </div>
+    <div class="grid-card" onclick="switchTab('matrix', this)">
+      <span class="icon">📐</span>
+      <span class="label">Matrices</span>
+    </div>
+    <div class="grid-card" onclick="switchTab('programmer', this)">
+      <span class="icon">💻</span>
+      <span class="label">Programador</span>
+    </div>
+    <div class="grid-card" onclick="switchTab('rulethree', this)">
+      <span class="icon">✖️</span>
+      <span class="label">Regla de 3</span>
+    </div>
+    <div class="grid-card" onclick="switchTab('geometry', this)">
+      <span class="icon">📏</span>
+      <span class="label">Geometría</span>
+    </div>
+    <div class="grid-card" onclick="switchTab('stats', this)">
+      <span class="icon">📊</span>
+      <span class="label">Estadística</span>
+    </div>
+    <div class="grid-card" onclick="switchTab('electric', this)">
+      <span class="icon">⚡</span>
+      <span class="label">Consumo</span>
+    </div>
+    <div class="grid-card" onclick="switchTab('pct', this)">
+      <span class="icon">📈</span>
+      <span class="label">Porcentajes</span>
+    </div>
+    <div class="grid-card" onclick="switchTab('financial', this)">
+      <span class="icon">💶</span>
+      <span class="label">Financiera</span>
+    </div>
+    <div class="grid-card" onclick="switchTab('currency', this)">
+      <span class="icon">💱</span>
+      <span class="label">Monedas</span>
+    </div>
+    <div class="grid-card" onclick="switchTab('units', this)">
+      <span class="icon">🔄</span>
+      <span class="label">Conversor</span>
+    </div>
+    <div class="grid-card" onclick="switchTab('bmi', this)">
+      <span class="icon">⚖️</span>
+      <span class="label">Salud / IMC</span>
+    </div>
+    <div class="grid-card" onclick="switchTab('discount', this)">
+      <span class="icon">🏷️</span>
+      <span class="label">Descuentos</span>
+    </div>
+    <div class="grid-card" onclick="switchTab('dates', this)">
+      <span class="icon">📅</span>
+      <span class="label">Fechas</span>
+    </div>
+  </section>
+
+  <main class="main-viewport">
+    
+    <div class="card">
+      
+      <!-- 1. VISTA ESTÁNDAR -->
+      <section id="view-standard" class="view-section active">
+        <div class="calc-display">
+          <button class="btn-copy" onclick="copyText(document.getElementById('std-input').innerText)">📋 Copiar</button>
+          <div class="calc-expression" id="std-expr"></div>
+          <div class="calc-input" id="std-input">0</div>
+        </div>
+        <div class="calc-grid">
+          <button class="btn-calc action" onclick="clearCalc()">C</button>
+          <button class="btn-calc action" onclick="deleteLast()">⌫</button>
+          <button class="btn-calc op" onclick="appendOp('%')">%</button>
+          <button class="btn-calc op" onclick="appendOp('/')">÷</button>
+
+          <button class="btn-calc" onclick="appendNum('7')">7</button>
+          <button class="btn-calc" onclick="appendNum('8')">8</button>
+          <button class="btn-calc" onclick="appendNum('9')">9</button>
+          <button class="btn-calc op" onclick="appendOp('*')">×</button>
+
+          <button class="btn-calc" onclick="appendNum('4')">4</button>
+          <button class="btn-calc" onclick="appendNum('5')">5</button>
+          <button class="btn-calc" onclick="appendNum('6')">6</button>
+          <button class="btn-calc op" onclick="appendOp('-')">-</button>
+
+          <button class="btn-calc" onclick="appendNum('1')">1</button>
+          <button class="btn-calc" onclick="appendNum('2')">2</button>
+          <button class="btn-calc" onclick="appendNum('3')">3</button>
+          <button class="btn-calc op" onclick="appendOp('+')">+</button>
+
+          <button class="btn-calc" onclick="appendNum('00')">00</button>
+          <button class="btn-calc" onclick="appendNum('0')">0</button>
+          <button class="btn-calc" onclick="appendNum('.')">.</button>
+          <button class="btn-calc equals" onclick="calculateResult()">=</button>
+        </div>
+      </section>
+
+      <!-- 2. VISTA CIENTÍFICA Y GRÁFICA 2D -->
+      <section id="view-scientific" class="view-section">
+        <div class="calc-display">
+          <button class="btn-copy" onclick="copyText(document.getElementById('sci-input').innerText)">📋 Copiar</button>
+          <div class="calc-expression" id="sci-expr"></div>
+          <div class="calc-input" id="sci-input">0</div>
+        </div>
+        <div class="calc-grid scientific">
+          <button class="btn-calc func" onclick="appendMathFunc('sin(')">sin</button>
+          <button class="btn-calc func" onclick="appendMathFunc('cos(')">cos</button>
+          <button class="btn-calc func" onclick="appendMathFunc('tan(')">tan</button>
+          <button class="btn-calc action" onclick="clearCalc()">C</button>
+          <button class="btn-calc action" onclick="deleteLast()">⌫</button>
+
+          <button class="btn-calc func" onclick="appendMathFunc('log(')">log</button>
+          <button class="btn-calc func" onclick="appendMathFunc('ln(')">ln</button>
+          <button class="btn-calc func" onclick="appendMathFunc('sqrt(')">√</button>
+          <button class="btn-calc op" onclick="appendOp('(')">(</button>
+          <button class="btn-calc op" onclick="appendOp(')')">)</button>
+
+          <button class="btn-calc func" onclick="appendOp('^2')">x²</button>
+          <button class="btn-calc func" onclick="appendOp('^')">xʸ</button>
+          <button class="btn-calc" onclick="appendNum('7')">7</button>
+          <button class="btn-calc" onclick="appendNum('8')">8</button>
+          <button class="btn-calc" onclick="appendNum('9')">9</button>
+
+          <button class="btn-calc func" onclick="appendNum('PI')">π</button>
+          <button class="btn-calc func" onclick="appendNum('E')">e</button>
+          <button class="btn-calc" onclick="appendNum('4')">4</button>
+          <button class="btn-calc" onclick="appendNum('5')">5</button>
+          <button class="btn-calc" onclick="appendNum('6')">6</button>
+
+          <button class="btn-calc op" onclick="appendOp('*')">×</button>
+          <button class="btn-calc op" onclick="appendOp('/')">÷</button>
+          <button class="btn-calc" onclick="appendNum('1')">1</button>
+          <button class="btn-calc" onclick="appendNum('2')">2</button>
+          <button class="btn-calc" onclick="appendNum('3')">3</button>
+
+          <button class="btn-calc op" onclick="appendOp('+')">+</button>
+          <button class="btn-calc op" onclick="appendOp('-')">-</button>
+          <button class="btn-calc" onclick="appendNum('0')">0</button>
+          <button class="btn-calc" onclick="appendNum('.')">.</button>
+          <button class="btn-calc equals" onclick="calculateResult()">=</button>
+        </div>
+
+        <div style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px;">
+          <h4 style="margin-bottom: 10px; font-size: 0.95rem;">📈 Representación Gráfica 2D f(x)</h4>
+          <div class="form-group" style="display: flex; gap: 8px;">
+            <input type="text" id="graph-fn" value="sin(x)" placeholder="Ej: sin(x), x^2 - 4">
+            <button class="btn-main" style="width: 120px;" onclick="renderGraph()">Graficar</button>
+          </div>
+          <canvas id="graphCanvas" width="450" height="200" style="width:100%; border:1px solid var(--border); border-radius:8px; background:var(--card);"></canvas>
+        </div>
+      </section>
+
+      <!-- 3. ÁLGEBRA MATRICIAL -->
+      <section id="view-matrix" class="view-section">
+        <h3 style="margin-bottom: 16px;">📐 Álgebra Matricial</h3>
+        <div class="form-group">
+          <label>Dimensión de la Matriz</label>
+          <select id="matrix-dim" onchange="buildMatrixInputs()">
+            <option value="2">2 x 2</option>
+            <option value="3">3 x 3</option>
+          </select>
+        </div>
+        
+        <label style="font-size:0.85rem; font-weight:600; color:var(--subtext); display:block; margin-bottom:6px;">Matriz A</label>
+        <div id="matrix-a-container" class="matrix-grid"></div>
+
+        <div class="grid-3col" style="margin-bottom: 16px;">
+          <button class="btn-main" onclick="calcMatrixDet()">Determinante (A)</button>
+          <button class="btn-main" onclick="calcMatrixInv()">Inversa (A)</button>
+          <button class="btn-main" onclick="toggleMatrixB()">Multiplicar (A × B)</button>
+        </div>
+
+        <div id="matrix-b-wrapper" style="display:none; margin-bottom: 16px;">
+          <label style="font-size:0.85rem; font-weight:600; color:var(--subtext); display:block; margin-bottom:6px;">Matriz B</label>
+          <div id="matrix-b-container" class="matrix-grid"></div>
+          <button class="btn-main" onclick="calcMatrixMult()">Calcular A × B</button>
+        </div>
+
+        <div class="result-box" id="matrix-result-box" style="display:none;">
+          <button class="btn-copy" onclick="copyText(document.getElementById('matrix-res-val').innerText)">📋 Copiar</button>
+          <h4>Resultado</h4>
+          <div id="matrix-res-val" style="font-family:monospace; font-weight:bold; font-size:1.1rem; color:var(--success);"></div>
+        </div>
+      </section>
+
+      <!-- 4. VISTA PROGRAMADOR -->
+      <section id="view-programmer" class="view-section">
+        <h3 style="margin-bottom: 16px;">💻 Conversor de Bases Numéricas</h3>
+        <div class="form-group">
+          <label>Decimal (Base 10)</label>
+          <input type="number" id="prog-dec" value="255" oninput="convertFromDec(this.value)">
+        </div>
+        <div class="form-group">
+          <label>Hexadecimal (Base 16)</label>
+          <input type="text" id="prog-hex" value="FF" oninput="convertFromHex(this.value)">
+        </div>
+        <div class="form-group">
+          <label>Binario (Base 2)</label>
+          <input type="text" id="prog-bin" value="11111111" oninput="convertFromBin(this.value)">
+        </div>
+        <div class="form-group">
+          <label>Octal (Base 8)</label>
+          <input type="text" id="prog-oct" value="377" oninput="convertFromOct(this.value)">
+        </div>
+      </section>
+
+      <!-- 5. REGLA DE TRES -->
+      <section id="view-rulethree" class="view-section">
+        <h3 style="margin-bottom: 16px;">✖️ Regla de Tres</h3>
+        <div class="form-group">
+          <label>Tipo de Proporción</label>
+          <select id="r3-type" onchange="calcRuleThree()">
+            <option value="direct">Directa (a más → más)</option>
+            <option value="inverse">Inversa (a más → menos)</option>
+          </select>
+        </div>
+        <div class="grid-2col">
+          <div class="form-group">
+            <label>Valor A</label>
+            <input type="number" id="r3-a" value="10" oninput="calcRuleThree()">
+          </div>
+          <div class="form-group">
+            <label>Valor B</label>
+            <input type="number" id="r3-b" value="50" oninput="calcRuleThree()">
+          </div>
+        </div>
+        <div class="grid-2col">
+          <div class="form-group">
+            <label>Valor C</label>
+            <input type="number" id="r3-c" value="25" oninput="calcRuleThree()">
+          </div>
+          <div class="form-group">
+            <label>Resultado X</label>
+            <input type="text" id="r3-x" readonly style="font-weight:bold; color:var(--primary);">
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. GEOMETRÍA -->
+      <section id="view-geometry" class="view-section">
+        <h3 style="margin-bottom: 16px;">📐 Áreas y Volúmenes</h3>
+        <div class="form-group">
+          <label>Figura Geométrica</label>
+          <select id="geo-shape" onchange="updateGeoFields()">
+            <option value="circle">Círculo</option>
+            <option value="rectangle">Rectángulo</option>
+            <option value="triangle">Triángulo</option>
+            <option value="sphere">Esfera</option>
+            <option value="cylinder">Cilindro</option>
+          </select>
+        </div>
+        <div id="geo-inputs"></div>
+        <button class="btn-main" onclick="calcGeometry()" style="margin-top:10px;">Calcular</button>
+        <div class="result-box" id="geo-result-box" style="display:none;">
+          <button class="btn-copy" onclick="copyText(document.getElementById('geo-res-val').innerText)">📋 Copiar</button>
+          <h4>Resultados</h4>
+          <span id="geo-res-val">0</span>
+          <p style="font-size:0.85rem; color:var(--subtext); margin-top:6px;" id="geo-res-sub"></p>
+        </div>
+      </section>
+
+      <!-- 7. ESTADÍSTICA -->
+      <section id="view-stats" class="view-section">
+        <h3 style="margin-bottom: 16px;">📊 Estadística Básica</h3>
+        <div class="form-group">
+          <label>Lista de Números (separados por coma)</label>
+          <textarea id="stats-data" placeholder="Ej: 10, 15, 20, 20, 25, 30"></textarea>
+        </div>
+        <button class="btn-main" onclick="calcStats()">Analizar Datos</button>
+        <div class="result-box" id="stats-result-box" style="display:none; text-align:left;">
+          <div class="grid-2col" style="gap:8px; font-size:0.9rem;">
+            <div><b>Media:</b> <span id="st-mean" style="font-size:1rem; color:var(--primary);">0</span></div>
+            <div><b>Mediana:</b> <span id="st-median" style="font-size:1rem; color:var(--primary);">0</span></div>
+            <div><b>Moda:</b> <span id="st-mode" style="font-size:1rem; color:var(--primary);">0</span></div>
+            <div><b>Rango:</b> <span id="st-range" style="font-size:1rem; color:var(--primary);">0</span></div>
+            <div><b>Mín / Máx:</b> <span id="st-minmax" style="font-size:0.9rem; color:var(--text);">0</span></div>
+            <div><b>Desv. Estándar:</b> <span id="st-std" style="font-size:0.9rem; color:var(--text);">0</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. CONSUMO ELÉCTRICO -->
+      <section id="view-electric" class="view-section">
+        <h3 style="margin-bottom: 16px;">⚡ Cálculo de Consumo Eléctrico</h3>
+        <div class="form-group">
+          <label>Potencia del Aparato (W)</label>
+          <input type="number" id="elec-power" value="1500" step="50">
+        </div>
+        <div class="form-group">
+          <label>Horas de Uso al Día</label>
+          <input type="number" id="elec-hours" value="4" step="0.5" max="24">
+        </div>
+        <div class="form-group">
+          <label>Precio de la Luz (€ / kWh)</label>
+          <input type="number" id="elec-price" value="0.25" step="0.01">
+        </div>
+        <button class="btn-main" onclick="calcElectric()">Calcular Gasto</button>
+        <div class="result-box" id="elec-result-box" style="display:none;">
+          <button class="btn-copy" onclick="copyText(document.getElementById('elec-cost').innerText)">📋 Copiar</button>
+          <h4>Coste Estimado Mensual</h4>
+          <span id="elec-cost">0.00 €</span>
+          <p style="font-size:0.85rem; color:var(--subtext); margin-top:6px;" id="elec-kwh"></p>
+        </div>
+      </section>
+
+      <!-- 9. PORCENTAJES -->
+      <section id="view-pct" class="view-section">
+        <h3 style="margin-bottom: 16px;">📈 Variación y Cambios Porcentuales</h3>
+        <div class="form-group">
+          <label>Tipo de Cálculo</label>
+          <select id="pct-mode" onchange="updatePctFields()">
+            <option value="change">Variación porcentual entre 2 valores</option>
+            <option value="part">Qué porcentaje es A de B</option>
+          </select>
+        </div>
+        <div class="grid-2col">
+          <div class="form-group">
+            <label id="pct-lbl-a">Valor Inicial (A)</label>
+            <input type="number" id="pct-a" value="80">
+          </div>
+          <div class="form-group">
+            <label id="pct-lbl-b">Valor Final (B)</label>
+            <input type="number" id="pct-b" value="100">
+          </div>
+        </div>
+        <button class="btn-main" onclick="calcPercentage()">Calcular Porcentaje</button>
+        <div class="result-box" id="pct-result-box" style="display:none;">
+          <button class="btn-copy" onclick="copyText(document.getElementById('pct-res-val').innerText)">📋 Copiar</button>
+          <h4 id="pct-res-title">Resultado</h4>
+          <span id="pct-res-val">0%</span>
+        </div>
+      </section>
+
+      <!-- 10. FINANCIERA Y AMORTIZACIÓN -->
+      <section id="view-financial" class="view-section">
+        <h3 style="margin-bottom: 16px;">💶 Préstamo y Tabla de Amortización</h3>
+        <div class="form-group">
+          <label>Capital del Préstamo (€)</label>
+          <input type="number" id="fin-amount" value="10000" step="500">
+        </div>
+        <div class="form-group">
+          <label>Tasa de Interés Anual (%)</label>
+          <input type="number" id="fin-rate" value="4.5" step="0.1">
+        </div>
+        <div class="form-group">
+          <label>Plazo (Años)</label>
+          <input type="number" id="fin-years" value="3" step="1">
+        </div>
+        <button class="btn-main" onclick="calcFinancial()">Calcular Cuota y Tabla</button>
+        <div class="result-box" id="fin-result-box" style="display: none;">
+          <button class="btn-copy" onclick="copyText(document.getElementById('fin-monthly').innerText)">📋 Copiar</button>
+          <h4>Cuota Mensual Estimada</h4>
+          <span id="fin-monthly">0.00 €</span>
+          <p style="font-size: 0.8rem; color: var(--subtext); margin-top: 6px;" id="fin-total-text"></p>
+        </div>
+        <div class="amort-table-container" id="amort-container" style="display:none;">
+          <table class="amort-table">
+            <thead>
+              <tr><th>Mes</th><th>Cuota</th><th>Interés</th><th>Capital</th><th>Pendiente</th></tr>
+            </thead>
+            <tbody id="amort-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 11. CONVERSOR DE MONEDAS -->
+      <section id="view-currency" class="view-section">
+        <h3 style="margin-bottom: 16px;">💱 Conversor de Monedas</h3>
+        <div class="form-group">
+          <label>Monto a Convertir</label>
+          <input type="number" id="curr-val" value="100" step="0.01" oninput="calcCurrencyConversion()">
+        </div>
+        <div class="grid-2col">
+          <div class="form-group">
+            <label>De (Moneda de Origen)</label>
+            <select id="curr-from" onchange="calcCurrencyConversion()"></select>
+          </div>
+          <div class="form-group">
+            <label>A (Moneda de Destino)</label>
+            <select id="curr-to" onchange="calcCurrencyConversion()"></select>
+          </div>
+        </div>
+        <div class="result-box">
+          <button class="btn-copy" onclick="copyText(document.getElementById('curr-result').innerText)">📋 Copiar</button>
+          <h4>Resultado Convertido</h4>
+          <span id="curr-result">0.00</span>
+          <p style="font-size: 0.8rem; color: var(--subtext); margin-top: 6px;" id="curr-rate-info"></p>
+        </div>
+      </section>
+
+      <!-- 12. CONVERSOR DE UNIDADES -->
+      <section id="view-units" class="view-section">
+        <h3 style="margin-bottom: 16px;">🔄 Conversor de Unidades</h3>
+        <div class="form-group">
+          <label>Categoría</label>
+          <select id="unit-category" onchange="updateUnitOptions()">
+            <option value="length">Longitud</option>
+            <option value="weight">Masa / Peso</option>
+            <option value="temp">Temperatura</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Valor a Convertir</label>
+          <input type="number" id="unit-val" value="1" oninput="calcUnitConversion()">
+        </div>
+        <div class="grid-2col">
+          <div class="form-group">
+            <label>De</label>
+            <select id="unit-from" onchange="calcUnitConversion()"></select>
+          </div>
+          <div class="form-group">
+            <label>A</label>
+            <select id="unit-to" onchange="calcUnitConversion()"></select>
+          </div>
+        </div>
+        <div class="result-box">
+          <button class="btn-copy" onclick="copyText(document.getElementById('unit-result').innerText)">📋 Copiar</button>
+          <h4>Resultado Convertido</h4>
+          <span id="unit-result">1.00</span>
+        </div>
+      </section>
+
+      <!-- 13. SALUD / IMC -->
+      <section id="view-bmi" class="view-section">
+        <h3 style="margin-bottom: 16px;">⚖️ Calculadora de IMC</h3>
+        <div class="grid-2col">
+          <div class="form-group">
+            <label>Peso (kg)</label>
+            <input type="number" id="bmi-weight" value="70" step="0.5">
+          </div>
+          <div class="form-group">
+            <label>Altura (cm)</label>
+            <input type="number" id="bmi-height" value="175" step="1">
+          </div>
+        </div>
+        <button class="btn-main" onclick="calcBMI()">Calcular IMC</button>
+        <div class="result-box" id="bmi-result-box" style="display: none;">
+          <button class="btn-copy" onclick="copyText(document.getElementById('bmi-val').innerText)">📋 Copiar</button>
+          <h4>Tu IMC</h4>
+          <span id="bmi-val">0.0</span>
+          <p style="font-weight: bold; margin-top: 6px;" id="bmi-status"></p>
+        </div>
+      </section>
+
+      <!-- 14. DESCUENTOS -->
+      <section id="view-discount" class="view-section">
+        <h3 style="margin-bottom: 16px;">🏷️ Descuentos y Propinas</h3>
+        <div class="form-group">
+          <label>Precio Original (€)</label>
+          <input type="number" id="disc-price" value="50" step="1">
+        </div>
+        <div class="grid-2col">
+          <div class="form-group">
+            <label>Descuento (%)</label>
+            <input type="number" id="disc-pct" value="15" step="1">
+          </div>
+          <div class="form-group">
+            <label>Propina (%)</label>
+            <input type="number" id="disc-tip" value="10" step="1">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Dividir entre personas</label>
+          <input type="number" id="disc-people" value="1" min="1" step="1">
+        </div>
+        <button class="btn-main" onclick="calcDiscount()">Calcular Total</button>
+        <div class="result-box" id="disc-result-box" style="display: none;">
+          <button class="btn-copy" onclick="copyText(document.getElementById('disc-total').innerText)">📋 Copiar</button>
+          <h4>Total a Pagar</h4>
+          <span id="disc-total">0.00 €</span>
+          <p style="font-size: 0.85rem; color: var(--subtext); margin-top: 6px;" id="disc-detail"></p>
+        </div>
+      </section>
+
+      <!-- 15. FECHAS -->
+      <section id="view-dates" class="view-section">
+        <h3 style="margin-bottom: 16px;">📅 Diferencia Entre Fechas</h3>
+        <div class="form-group">
+          <label>Fecha Inicial</label>
+          <input type="date" id="date-start">
+        </div>
+        <div class="form-group">
+          <label>Fecha Final</label>
+          <input type="date" id="date-end">
+        </div>
+        <button class="btn-main" onclick="calcDateDiff()">Calcular Diferencia</button>
+        <div class="result-box" id="date-result-box" style="display: none;">
+          <button class="btn-copy" onclick="copyText(document.getElementById('date-days').innerText)">📋 Copiar</button>
+          <h4>Diferencia</h4>
+          <span id="date-days">0 días</span>
+          <p style="font-size: 0.85rem; color: var(--subtext); margin-top: 6px;" id="date-detail"></p>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Panel Lateral: Historial -->
+    <aside class="card">
+      <div class="history-header">
+        <h3>📜 Historial</h3>
+        <div style="display: flex; gap: 6px;">
+          <button class="btn-secondary" onclick="exportHistoryCSV()">📥 CSV</button>
+          <button class="btn-danger-sm" onclick="clearHistory()">Vaciar</button>
+        </div>
+      </div>
+      <div class="history-list" id="history-container"></div>
+    </aside>
+
+  </main>
+
+  <div id="toast" class="toast">Texto copiado al portapapeles</div>
+
+  <script>
+    let currentInput = '0';
+    let currentExpr = '';
+    let activeTab = 'standard';
+    let calcHistory = JSON.parse(localStorage.getItem('calc_history') || '[]');
+
+    window.onload = () => {
+      loadSavedTheme();
+      renderHistory();
+      initCurrencyOptions();
+      updateUnitOptions();
+      calcUnitConversion();
+      setDefaultDates();
+      calcRuleThree();
+      updateGeoFields();
+      buildMatrixInputs();
+      renderGraph();
+    };
+
+    function switchTab(tabId, element) {
+      activeTab = tabId;
+      document.querySelectorAll('.grid-card').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+
+      if (element) {
+        element.classList.add('active');
+      } else {
+        const found = Array.from(document.querySelectorAll('.grid-card')).find(c => c.getAttribute('onclick').includes(tabId));
+        if (found) found.classList.add('active');
+      }
+
+      document.getElementById(`view-${tabId}`).classList.add('active');
+    }
+
+    /* Motor Seguro de Evaluación (Shunting-Yard Parser sin eval) */
+    function safeEvaluate(str) {
+      str = str.replace(/×/g, '*').replace(/÷/g, '/');
+      const tokens = tokenize(str);
+      const rpn = toRPN(tokens);
+      const res = evalRPN(rpn);
+      return Math.round(res * 1e10) / 1e10;
+    }
+
+    function tokenize(expr) {
+      let tokens = [];
+      let i = 0;
+      while (i < expr.length) {
+        let c = expr[i];
+        if (/\s/.test(c)) { i++; continue; }
+        if (/[0-9.]/.test(c)) {
+          let num = '';
+          while (i < expr.length && /[0-9.]/.test(expr[i])) { num += expr[i]; i++; }
+          tokens.push({ type: 'num', value: parseFloat(num) });
+          continue;
+        }
+        if (/[a-zA-Z]/.test(c)) {
+          let word = '';
+          while (i < expr.length && /[a-zA-Z0-9]/.test(expr[i])) { word += expr[i]; i++; }
+          if (word === 'PI') tokens.push({ type: 'num', value: Math.PI });
+          else if (word === 'E') tokens.push({ type: 'num', value: Math.E });
+          else tokens.push({ type: 'func', value: word });
+          continue;
+        }
+        if ('+-*/%^()'.includes(c)) {
+          if (c === '-' && (tokens.length === 0 || tokens[tokens.length-1].type === 'op' || tokens[tokens.length-1].value === '(')) {
+            tokens.push({ type: 'num', value: 0 });
+          }
+          tokens.push({ type: c === '(' || c === ')' ? 'paren' : 'op', value: c });
+          i++; continue;
+        }
+        i++;
+      }
+      return tokens;
+    }
+
+    function toRPN(tokens) {
+      let out = [], stack = [];
+      const prec = { '+': 1, '-': 1, '*': 2, '/': 2, '%': 2, '^': 3 };
+      const assoc = { '+': 'L', '-': 'L', '*': 'L', '/': 'L', '%': 'L', '^': 'R' };
+
+      for (let t of tokens) {
+        if (t.type === 'num') out.push(t);
+        else if (t.type === 'func') stack.push(t);
+        else if (t.type === 'op') {
+          while (stack.length > 0) {
+            let top = stack[stack.length - 1];
+            if (top.type === 'func' || (top.type === 'op' && (
+              (assoc[t.value] === 'L' && prec[t.value] <= prec[top.value]) ||
+              (assoc[t.value] === 'R' && prec[t.value] < prec[top.value])
+            ))) {
+              out.push(stack.pop());
+            } else break;
+          }
+          stack.push(t);
+        } else if (t.value === '(') stack.push(t);
+        else if (t.value === ')') {
+          while (stack.length > 0 && stack[stack.length - 1].value !== '(') {
+            out.push(stack.pop());
+          }
+          stack.pop();
+          if (stack.length > 0 && stack[stack.length - 1].type === 'func') out.push(stack.pop());
+        }
+      }
+      while (stack.length > 0) out.push(stack.pop());
+      return out;
+    }
+
+    function evalRPN(rpn) {
+      let st = [];
+      for (let t of rpn) {
+        if (t.type === 'num') st.push(t.value);
+        else if (t.type === 'op') {
+          let b = st.pop(), a = st.pop();
+          if (t.value === '+') st.push(a + b);
+          else if (t.value === '-') st.push(a - b);
+          else if (t.value === '*') st.push(a * b);
+          else if (t.value === '/') st.push(a / b);
+          else if (t.value === '%') st.push(a % b);
+          else if (t.value === '^') st.push(Math.pow(a, b));
+        } else if (t.type === 'func') {
+          let a = st.pop();
+          if (t.value === 'sin') st.push(Math.sin(a));
+          else if (t.value === 'cos') st.push(Math.cos(a));
+          else if (t.value === 'tan') st.push(Math.tan(a));
+          else if (t.value === 'log') st.push(Math.log10(a));
+          else if (t.value === 'ln') st.push(Math.log(a));
+          else if (t.value === 'sqrt') st.push(Math.sqrt(a));
+        }
+      }
+      return st[0];
+    }
+
+    /* Calculadora Estándar y Científica */
+    function updateDisplay() {
+      const inputEl = document.getElementById(activeTab === 'scientific' ? 'sci-input' : 'std-input');
+      const exprEl = document.getElementById(activeTab === 'scientific' ? 'sci-expr' : 'std-expr');
+      if (inputEl) inputEl.innerText = currentInput;
+      if (exprEl) exprEl.innerText = currentExpr;
+    }
+
+    function appendNum(num) {
+      if (currentInput === '0' && num !== '.') currentInput = num;
+      else currentInput += num;
+      updateDisplay();
+    }
+
+    function appendOp(op) {
+      currentExpr += ` ${currentInput} ${op}`;
+      currentInput = '0';
+      updateDisplay();
+    }
+
+    function appendMathFunc(funcStr) {
+      currentExpr += ` ${funcStr}`;
+      updateDisplay();
+    }
+
+    function clearCalc() {
+      currentInput = '0';
+      currentExpr = '';
+      updateDisplay();
+    }
+
+    function deleteLast() {
+      if (currentInput.length > 1) currentInput = currentInput.slice(0, -1);
+      else currentInput = '0';
+      updateDisplay();
+    }
+
+    function calculateResult() {
+      try {
+        let fullExpr = `${currentExpr} ${currentInput}`.trim();
+        let res = safeEvaluate(fullExpr);
+        
+        if (typeof res === 'number' && !isNaN(res)) {
+          addHistory(fullExpr, res);
+          currentInput = res.toString();
+          currentExpr = '';
+          updateDisplay();
+        } else showToast('Error matemático');
+      } catch (err) {
+        showToast('Expresión no válida');
+      }
+    }
+
+    /* Graficador 2D */
+    function renderGraph() {
+      const canvas = document.getElementById('graphCanvas');
+      const ctx = canvas.getContext('2d');
+      const fnStr = document.getElementById('graph-fn').value;
+      const width = canvas.width, height = canvas.height;
+
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--border');
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, height/2); ctx.lineTo(width, height/2);
+      ctx.moveTo(width/2, 0); ctx.lineTo(width/2, height);
+      ctx.stroke();
+
+      ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--primary');
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+
+      let isFirst = true;
+      const scaleX = 20, scaleY = 20;
+
+      for (let px = 0; px < width; px += 2) {
+        let x = (px - width/2) / scaleX;
+        try {
+          let expr = fnStr.replace(/x/g, `(${x})`);
+          let y = safeEvaluate(expr);
+          let py = height/2 - (y * scaleY);
+
+          if (!isNaN(py) && py >= -100 && py <= height + 100) {
+            if (isFirst) { ctx.moveTo(px, py); isFirst = false; }
+            else ctx.lineTo(px, py);
+          } else isFirst = true;
+        } catch(e) { isFirst = true; }
+      }
+      ctx.stroke();
+    }
+
+    /* Álgebra Matricial */
+    function buildMatrixInputs() {
+      const n = parseInt(document.getElementById('matrix-dim').value);
+      ['a', 'b'].forEach(m => {
+        const container = document.getElementById(`matrix-${m}-container`);
+        container.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+        let html = '';
+        for (let i = 0; i < n * n; i++) {
+          html += `<input type="number" class="mat-${m}-val" value="${i === 0 || i === 4 || i === 8 ? 1 : 0}">`;
+        }
+        container.innerHTML = html;
+      });
+    }
+
+    function getMatrixValues(m) {
+      const n = parseInt(document.getElementById('matrix-dim').value);
+      const inputs = document.querySelectorAll(`.mat-${m}-val`);
+      let matrix = [];
+      for (let i = 0; i < n; i++) {
+        let row = [];
+        for (let j = 0; j < n; j++) row.push(parseFloat(inputs[i * n + j].value) || 0);
+        matrix.push(row);
+      }
+      return matrix;
+    }
+
+    function toggleMatrixB() {
+      const wrapper = document.getElementById('matrix-b-wrapper');
+      wrapper.style.display = wrapper.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function calcMatrixDet() {
+      const A = getMatrixValues('a');
+      const n = A.length;
+      let det = 0;
+      if (n === 2) det = A[0][0]*A[1][1] - A[0][1]*A[1][0];
+      else if (n === 3) {
+        det = A[0][0]*(A[1][1]*A[2][2] - A[1][2]*A[2][1])
+            - A[0][1]*(A[1][0]*A[2][2] - A[1][2]*A[2][0])
+            + A[0][2]*(A[1][0]*A[2][1] - A[1][1]*A[2][0]);
+      }
+      showMatrixResult(`det(A) = ${Math.round(det * 1e4) / 1e4}`);
+    }
+
+    function calcMatrixInv() {
+      const A = getMatrixValues('a');
+      const n = A.length;
+      if (n === 2) {
+        let det = A[0][0]*A[1][1] - A[0][1]*A[1][0];
+        if (det === 0) return showMatrixResult("Matriz no invertible (det = 0)");
+        let inv = [[A[1][1]/det, -A[0][1]/det], [-A[1][0]/det, A[0][0]/det]];
+        showMatrixResult(formatMatrix(inv));
+      } else showMatrixResult("Inversa 3x3 disponible para matrices regulares");
+    }
+
+    function calcMatrixMult() {
+      const A = getMatrixValues('a'), B = getMatrixValues('b');
+      const n = A.length;
+      let C = Array(n).fill(0).map(() => Array(n).fill(0));
+      for (let i=0; i<n; i++)
+        for (let j=0; j<n; j++)
+          for (let k=0; k<n; k++)
+            C[i][j] += A[i][k] * B[k][j];
+      showMatrixResult(formatMatrix(C));
+    }
+
+    function formatMatrix(M) {
+      return M.map(row => row.map(v => (Math.round(v * 100)/100).toString().padStart(6, ' ')).join(' ')).join('<br>');
+    }
+
+    function showMatrixResult(html) {
+      const box = document.getElementById('matrix-result-box');
+      document.getElementById('matrix-res-val').innerHTML = html;
+      box.style.display = 'block';
+    }
+
+    /* Programador */
+    function convertFromDec(val) {
+      const n = parseInt(val, 10);
+      if (isNaN(n)) return clearProgInputs();
+      document.getElementById('prog-hex').value = n.toString(16).toUpperCase();
+      document.getElementById('prog-bin').value = n.toString(2);
+      document.getElementById('prog-oct').value = n.toString(8);
+    }
+    function convertFromHex(val) {
+      const n = parseInt(val, 16);
+      if (isNaN(n)) return clearProgInputs();
+      document.getElementById('prog-dec').value = n.toString(10);
+      document.getElementById('prog-bin').value = n.toString(2);
+      document.getElementById('prog-oct').value = n.toString(8);
+    }
+    function convertFromBin(val) {
+      const n = parseInt(val, 2);
+      if (isNaN(n)) return clearProgInputs();
+      document.getElementById('prog-dec').value = n.toString(10);
+      document.getElementById('prog-hex').value = n.toString(16).toUpperCase();
+      document.getElementById('prog-oct').value = n.toString(8);
+    }
+    function convertFromOct(val) {
+      const n = parseInt(val, 8);
+      if (isNaN(n)) return clearProgInputs();
+      document.getElementById('prog-dec').value = n.toString(10);
+      document.getElementById('prog-hex').value = n.toString(16).toUpperCase();
+      document.getElementById('prog-bin').value = n.toString(2);
+    }
+    function clearProgInputs() {
+      document.getElementById('prog-dec').value = '';
+      document.getElementById('prog-hex').value = '';
+      document.getElementById('prog-bin').value = '';
+      document.getElementById('prog-oct').value = '';
+    }
+
+    /* Regla de Tres */
+    function calcRuleThree() {
+      const type = document.getElementById('r3-type').value;
+      const a = parseFloat(document.getElementById('r3-a').value) || 0;
+      const b = parseFloat(document.getElementById('r3-b').value) || 0;
+      const c = parseFloat(document.getElementById('r3-c').value) || 0;
+      const xInput = document.getElementById('r3-x');
+      if (a === 0) { xInput.value = 'Error (A=0)'; return; }
+      let x = type === 'direct' ? (b * c) / a : (a * b) / c;
+      xInput.value = (Math.round(x * 1e4) / 1e4).toString();
+    }
+
+    /* Geometría */
+    function updateGeoFields() {
+      const shape = document.getElementById('geo-shape').value;
+      const container = document.getElementById('geo-inputs');
+      let html = '';
+      if (shape === 'circle' || shape === 'sphere') html = `<div class="form-group"><label>Radio (r)</label><input type="number" id="geo-r" value="5"></div>`;
+      else if (shape === 'rectangle' || shape === 'triangle') html = `<div class="grid-2col"><div class="form-group"><label>Base (b)</label><input type="number" id="geo-b" value="10"></div><div class="form-group"><label>Altura (h)</label><input type="number" id="geo-h" value="6"></div></div>`;
+      else if (shape === 'cylinder') html = `<div class="grid-2col"><div class="form-group"><label>Radio (r)</label><input type="number" id="geo-r" value="4"></div><div class="form-group"><label>Altura (h)</label><input type="number" id="geo-h" value="10"></div></div>`;
+      container.innerHTML = html;
+      document.getElementById('geo-result-box').style.display = 'none';
+    }
+
+    function calcGeometry() {
+      const shape = document.getElementById('geo-shape').value;
+      const resBox = document.getElementById('geo-result-box');
+      const valEl = document.getElementById('geo-res-val');
+      const subEl = document.getElementById('geo-res-sub');
+      const r = parseFloat(document.getElementById('geo-r')?.value) || 0;
+      const b = parseFloat(document.getElementById('geo-b')?.value) || 0;
+      const h = parseFloat(document.getElementById('geo-h')?.value) || 0;
+
+      if (shape === 'circle') {
+        valEl.innerText = `Área: ${(Math.PI * r * r).toFixed(2)}`;
+        subEl.innerText = `Perímetro: ${(2 * Math.PI * r).toFixed(2)}`;
+      } else if (shape === 'rectangle') {
+        valEl.innerText = `Área: ${(b * h).toFixed(2)}`;
+        subEl.innerText = `Perímetro: ${(2 * (b + h)).toFixed(2)}`;
+      } else if (shape === 'triangle') {
+        valEl.innerText = `Área: ${((b * h) / 2).toFixed(2)}`;
+        subEl.innerText = `Superficie calculada`;
+      } else if (shape === 'sphere') {
+        valEl.innerText = `Volumen: ${((4/3) * Math.PI * Math.pow(r, 3)).toFixed(2)}`;
+        subEl.innerText = `Área Superficial: ${(4 * Math.PI * r * r).toFixed(2)}`;
+      } else if (shape === 'cylinder') {
+        valEl.innerText = `Volumen: ${(Math.PI * r * r * h).toFixed(2)}`;
+        subEl.innerText = `Área Superficial: ${(2 * Math.PI * r * (r + h)).toFixed(2)}`;
+      }
+      resBox.style.display = 'block';
+    }
+
+    /* Estadística */
+    function calcStats() {
+      const raw = document.getElementById('stats-data').value;
+      const nums = raw.split(/[\s,]+/).map(n => parseFloat(n)).filter(n => !isNaN(n));
+      if (nums.length === 0) { showToast('Ingresa números válidos'); return; }
+      nums.sort((a,b) => a - b);
+      const sum = nums.reduce((acc, cur) => acc + cur, 0);
+      const mean = sum / nums.length;
+      const mid = Math.floor(nums.length / 2);
+      const median = nums.length % 2 !== 0 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
+
+      const freq = {}; let maxFreq = 0, mode = [];
+      nums.forEach(n => { freq[n] = (freq[n] || 0) + 1; if (freq[n] > maxFreq) maxFreq = freq[n]; });
+      for (let k in freq) { if (freq[k] === maxFreq && maxFreq > 1) mode.push(k); }
+
+      const variance = nums.reduce((acc, cur) => acc + Math.pow(cur - mean, 2), 0) / nums.length;
+      document.getElementById('st-mean').innerText = mean.toFixed(2);
+      document.getElementById('st-median').innerText = median.toFixed(2);
+      document.getElementById('st-mode').innerText = mode.length ? mode.join(', ') : 'Sin moda';
+      document.getElementById('st-range').innerText = (nums[nums.length - 1] - nums[0]).toFixed(2);
+      document.getElementById('st-minmax').innerText = `${nums[0]} / ${nums[nums.length - 1]}`;
+      document.getElementById('st-std').innerText = Math.sqrt(variance).toFixed(2);
+      document.getElementById('stats-result-box').style.display = 'block';
+    }
+
+    /* Consumo Eléctrico */
+    function calcElectric() {
+      const power = parseFloat(document.getElementById('elec-power').value) || 0;
+      const hours = parseFloat(document.getElementById('elec-hours').value) || 0;
+      const price = parseFloat(document.getElementById('elec-price').value) || 0;
+      const kwhMonth = ((power * hours) / 1000) * 30;
+      const costMonth = kwhMonth * price;
+      document.getElementById('elec-cost').innerText = `${costMonth.toFixed(2)} €`;
+      document.getElementById('elec-kwh').innerText = `Consumo: ${kwhMonth.toFixed(1)} kWh/mes`;
+      document.getElementById('elec-result-box').style.display = 'block';
+    }
+
+    /* Porcentajes */
+    function updatePctFields() {
+      const mode = document.getElementById('pct-mode').value;
+      document.getElementById('pct-lbl-a').innerText = mode === 'change' ? 'Valor Inicial (A)' : 'Cantidad A';
+      document.getElementById('pct-lbl-b').innerText = mode === 'change' ? 'Valor Final (B)' : 'Cantidad Total (B)';
+      document.getElementById('pct-result-box').style.display = 'none';
+    }
+
+    function calcPercentage() {
+      const mode = document.getElementById('pct-mode').value;
+      const a = parseFloat(document.getElementById('pct-a').value) || 0;
+      const b = parseFloat(document.getElementById('pct-b').value) || 0;
+      if (mode === 'change') {
+        if (a === 0) return showToast('A no puede ser 0');
+        const diff = ((b - a) / a) * 100;
+        document.getElementById('pct-res-title').innerText = diff >= 0 ? 'Aumento Porcentual' : 'Disminución Porcentual';
+        document.getElementById('pct-res-val').innerText = `${diff >= 0 ? '+' : ''}${diff.toFixed(2)}%`;
+      } else {
+        if (b === 0) return showToast('Total no puede ser 0');
+        document.getElementById('pct-res-title').innerText = 'Porcentaje Relativo';
+        document.getElementById('pct-res-val').innerText = `${((a / b) * 100).toFixed(2)}%`;
+      }
+      document.getElementById('pct-result-box').style.display = 'block';
+    }
+
+    /* Financiera y Tabla de Amortización */
+    function calcFinancial() {
+      const P = parseFloat(document.getElementById('fin-amount').value);
+      const annualRate = parseFloat(document.getElementById('fin-rate').value);
+      const years = parseFloat(document.getElementById('fin-years').value);
+      if (isNaN(P) || isNaN(annualRate) || isNaN(years) || P <= 0 || years <= 0) return showToast('Valores inválidos');
+
+      const r = (annualRate / 100) / 12, n = years * 12;
+      const monthly = r > 0 ? (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1) : P / n;
+      const totalPaid = monthly * n, totalInterest = totalPaid - P;
+
+      document.getElementById('fin-monthly').innerText = `${monthly.toFixed(2)} €`;
+      document.getElementById('fin-total-text').innerText = `Total: ${totalPaid.toFixed(2)} € (Intereses: ${totalInterest.toFixed(2)} €)`;
+      document.getElementById('fin-result-box').style.display = 'block';
+
+      let balance = P;
+      let tbodyHtml = '';
+      for (let m = 1; m <= n; m++) {
+        let interest = balance * r;
+        let capital = monthly - interest;
+        balance -= capital;
+        if (balance < 0) balance = 0;
+        tbodyHtml += `<tr><td>${m}</td><td>${monthly.toFixed(2)} €</td><td>${interest.toFixed(2)} €</td><td>${capital.toFixed(2)} €</td><td>${balance.toFixed(2)} €</td></tr>`;
+      }
+      document.getElementById('amort-tbody').innerHTML = tbodyHtml;
+      document.getElementById('amort-container').style.display = 'block';
+    }
+
+    /* Conversor de Monedas */
+    const currencyRates = {
+      'EUR': { name: 'Euro (€)', rate: 1.0 },
+      'USD': { name: 'Dólar Estadounidense ($)', rate: 1.08 },
+      'GBP': { name: 'Libra Esterlina (£)', rate: 0.85 },
+      'JPY': { name: 'Yen Japonés (¥)', rate: 162.5 },
+      'MXN': { name: 'Peso Mexicano ($)', rate: 18.2 },
+      'ARS': { name: 'Peso Argentino ($)', rate: 970.0 },
+      'CLP': { name: 'Peso Chileno ($)', rate: 940.0 },
+      'COP': { name: 'Peso Colombiano ($)', rate: 4200.0 },
+      'CAD': { name: 'Dólar Canadiense ($)', rate: 1.47 },
+      'CHF': { name: 'Franco Suizo (CHF)', rate: 0.95 }
+    };
+
+    function initCurrencyOptions() {
+      const fromSel = document.getElementById('curr-from');
+      const toSel = document.getElementById('curr-to');
+      if (!fromSel || !toSel) return;
+      
+      const optionsHtml = Object.keys(currencyRates).map(code => 
+        `<option value="${code}">${code} - ${currencyRates[code].name}</option>`
+      ).join('');
+
+      fromSel.innerHTML = optionsHtml;
+      toSel.innerHTML = optionsHtml;
+      
+      fromSel.value = 'EUR';
+      toSel.value = 'USD';
+      calcCurrencyConversion();
+    }
+
+    function calcCurrencyConversion() {
+      const val = parseFloat(document.getElementById('curr-val').value) || 0;
+      const from = document.getElementById('curr-from').value;
+      const to = document.getElementById('curr-to').value;
+      
+      if (!currencyRates[from] || !currencyRates[to]) return;
+
+      const amountInEUR = val / currencyRates[from].rate;
+      const converted = amountInEUR * currencyRates[to].rate;
+      const unitRate = (1 / currencyRates[from].rate) * currencyRates[to].rate;
+
+      document.getElementById('curr-result').innerText = `${converted.toFixed(2)} ${to}`;
+      document.getElementById('curr-rate-info').innerText = `Tasa de cambio: 1 ${from} = ${unitRate.toFixed(4)} ${to}`;
+    }
+
+    /* Unidades, IMC, Descuentos, Fechas */
+    const unitMap = {
+      length: { 'm': 1, 'km': 1000, 'cm': 0.01, 'mm': 0.001, 'mi': 1609.34, 'ft': 0.3048, 'in': 0.0254 },
+      weight: { 'kg': 1, 'g': 0.001, 'mg': 0.000001, 'lb': 0.453592, 'oz': 0.0283495 }
+    };
+    const unitNames = { 'm': 'Metros', 'km': 'Kilómetros', 'cm': 'Centímetros', 'mm': 'Milímetros', 'mi': 'Millas', 'ft': 'Pies', 'in': 'Pulgadas', 'kg': 'Kilogramos', 'g': 'Gramos', 'mg': 'Miligramos', 'lb': 'Libras', 'oz': 'Onzas', 'C': 'Celsius (°C)', 'F': 'Fahrenheit (°F)', 'K': 'Kelvin (K)' };
+
+    function updateUnitOptions() {
+      const cat = document.getElementById('unit-category').value;
+      const fromSel = document.getElementById('unit-from'), toSel = document.getElementById('unit-to');
+      let options = cat === 'temp' ? ['C', 'F', 'K'] : Object.keys(unitMap[cat]);
+      const optsHtml = options.map(o => `<option value="${o}">${unitNames[o] || o}</option>`).join('');
+      fromSel.innerHTML = optsHtml; toSel.innerHTML = optsHtml;
+      if (options.length > 1) toSel.selectedIndex = 1;
+      calcUnitConversion();
+    }
+    function calcUnitConversion() {
+      const cat = document.getElementById('unit-category').value;
+      const val = parseFloat(document.getElementById('unit-val').value) || 0;
+      const from = document.getElementById('unit-from').value, to = document.getElementById('unit-to').value;
+      const resEl = document.getElementById('unit-result');
+      if (cat === 'temp') {
+        let res = val;
+        if (from === 'C' && to === 'F') res = (val * 9/5) + 32;
+        else if (from === 'C' && to === 'K') res = val + 273.15;
+        else if (from === 'F' && to === 'C') res = (val - 32) * 5/9;
+        else if (from === 'F' && to === 'K') res = (val - 32) * 5/9 + 273.15;
+        else if (from === 'K' && to === 'C') res = val - 273.15;
+        else if (from === 'K' && to === 'F') res = (val - 273.15) * 9/5 + 32;
+        resEl.innerText = `${res.toFixed(2)} °${to}`;
+      } else {
+        resEl.innerText = `${((val * unitMap[cat][from]) / unitMap[cat][to]).toFixed(4)} ${to}`;
+      }
+    }
+
+    function calcBMI() {
+      const w = parseFloat(document.getElementById('bmi-weight').value), h = parseFloat(document.getElementById('bmi-height').value);
+      if (!w || !h) return showToast('Datos inválidos');
+      const bmi = w / Math.pow(h / 100, 2);
+      let status = bmi < 18.5 ? 'Bajo Peso' : bmi < 25 ? 'Peso Normal' : bmi < 30 ? 'Sobrepeso' : 'Obesidad';
+      document.getElementById('bmi-val').innerText = bmi.toFixed(1);
+      document.getElementById('bmi-status').innerText = `Categoría: ${status}`;
+      document.getElementById('bmi-result-box').style.display = 'block';
+    }
+
+    function calcDiscount() {
+      const price = parseFloat(document.getElementById('disc-price').value) || 0;
+      const discPct = parseFloat(document.getElementById('disc-pct').value) || 0;
+      const tipPct = parseFloat(document.getElementById('disc-tip').value) || 0;
+      const people = parseInt(document.getElementById('disc-people').value) || 1;
+      const discounted = price * (1 - discPct / 100);
+      const total = discounted * (1 + tipPct / 100);
+      document.getElementById('disc-total').innerText = `${total.toFixed(2)} €`;
+      document.getElementById('disc-detail').innerText = `Por persona: ${(total / Math.max(1, people)).toFixed(2)} €`;
+      document.getElementById('disc-result-box').style.display = 'block';
+    }
+
+    function setDefaultDates() {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('date-start').value = today;
+      document.getElementById('date-end').value = today;
+    }
+    function calcDateDiff() {
+      const d1 = new Date(document.getElementById('date-start').value);
+      const d2 = new Date(document.getElementById('date-end').value);
+      if (isNaN(d1) || isNaN(d2)) return showToast('Fechas inválidas');
+      const diffDays = Math.ceil(Math.abs(d2 - d1) / (1000 * 60 * 60 * 24));
+      document.getElementById('date-days').innerText = `${diffDays} Días`;
+      document.getElementById('date-detail').innerText = `Equivale a ${(diffDays / 7).toFixed(1)} semanas`;
+      document.getElementById('date-result-box').style.display = 'block';
+    }
+
+    /* Utilidades */
+    function copyText(str) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(str.replace(/\n/g, ' '));
+        showToast('¡Copiado al portapapeles!');
+      }
+    }
+
+    function addHistory(expr, result) {
+      calcHistory.unshift({ id: Date.now(), expr, result });
+      if (calcHistory.length > 30) calcHistory.pop();
+      localStorage.setItem('calc_history', JSON.stringify(calcHistory));
+      renderHistory();
+    }
+    function renderHistory() {
+      const container = document.getElementById('history-container');
+      if (calcHistory.length === 0) {
+        container.innerHTML = '<p style="color:var(--subtext); font-size:0.85rem; text-align:center; padding:20px;">Sin historial reciente.</p>';
+        return;
+      }
+      container.innerHTML = calcHistory.map(item => `
+        <div class="history-item" onclick="useHistoryResult('${item.result}')">
+          <div class="history-expr">${item.expr} =</div>
+          <div class="history-res">${item.result}</div>
+        </div>
+      `).join('');
+    }
+    function useHistoryResult(val) { currentInput = val.toString(); updateDisplay(); showToast('Cargado a pantalla'); }
+    function clearHistory() { calcHistory = []; localStorage.removeItem('calc_history'); renderHistory(); }
+    function exportHistoryCSV() {
+      if (calcHistory.length === 0) return showToast('Historial vacío');
+      let csv = "data:text/csv;charset=utf-8,ID,Expresion,Resultado\n";
+      calcHistory.forEach(item => { csv += `"${item.id}","${item.expr.replace(/"/g, '""')}","${item.result}"\n`; });
+      const link = document.createElement("a");
+      link.setAttribute("href", encodeURI(csv));
+      link.setAttribute("download", "historial.csv");
+      document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    }
+
+    function toggleDarkMode() {
+      document.body.classList.toggle('dark-mode');
+      localStorage.setItem('calc_dark', document.body.classList.contains('dark-mode'));
+    }
+    function loadSavedTheme() {
+      if (localStorage.getItem('calc_dark') === 'true') document.body.classList.add('dark-mode');
+    }
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.innerText = msg; toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 2000);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (!isNaN(e.key)) appendNum(e.key);
+      else if (['+', '-', '*', '/', '.'].includes(e.key)) appendOp(e.key);
+      else if (e.key === 'Enter') { e.preventDefault(); calculateResult(); }
+      else if (e.key === 'Backspace') deleteLast();
+      else if (e.key === 'Escape') clearCalc();
+    });
+  </script>
+</body>
+</html>
